@@ -1,0 +1,32 @@
+{
+  "name": "monos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "tauri dev",
+    "app:build": "tauri build --no-bundle",
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "test": "vitest run",
+    "check": "tsc -p .",
+    "diccionario": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/preparar-diccionario.ts",
+    "simular": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/simular.ts",
+    "tauri": "tauri",
+    "entrenar": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/entrenar.ts",
+    "medir": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/medir-tasas.ts",
+    "formas": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/preparar-formas.ts"
+  },
+  "dependencies": {
+    "@testgames/core": "workspace:*",
+    "break_infinity.js": "^2.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "an-array-of-spanish-words": "^2.0.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

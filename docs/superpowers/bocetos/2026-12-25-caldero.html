@@ -1,0 +1,996 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto: tres brujas y un caldero</title>
+<style>
+  :root {
+    --ink: #17120e; --paper: #f0dfb6; --paper-dark: #d9c390; --red: #cf3a24; --yellow: #ecb62b; --blue: #245394;
+    --orange: #de7320; --green: #3f8448; --purple: #6b3a7c;
+    --type: "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: #6d8791; font: 15px/1.5 "Segoe UI", sans-serif; color: #222; }
+  body.oscuro { background: #11161c; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  svg { display: block; overflow: visible; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid #1a6cd4; outline-offset: 3px; }
+
+  /* Lo que haría de escritorio */
+  .win { position: absolute; background: #fff; box-shadow: 0 10px 34px #0005; display: flex; flex-direction: column; overflow: hidden; }
+  .win header { background: #e9edf0; padding: 7px 12px; font-size: 13px; color: #445; }
+  .win div { padding: 16px 26px; flex: 1; outline: 0; overflow: auto; }
+  #doc { left: 4%; top: 5%; width: 50%; bottom: 0; } #cod { right: 4%; top: 17%; width: 38%; bottom: 0; }
+  #cod div { white-space: pre; font: 14px/1.7 Consolas, monospace; background: #1e2430; color: #c9d4e5; }
+  .oscuro .win, .oscuro .win header { background: #1d232b; color: #b9c4d0; }
+
+  #mandos { position: fixed; right: 14px; top: 12px; z-index: 9; width: 306px; background: #fff; color: #222; border: 1px solid #99a; padding: 8px 12px 10px; font-size: 13px; line-height: 1.45; }
+  #mandos summary { cursor: pointer; font-weight: 600; }
+  #mandos p { margin: 7px 0 3px; }
+  #mandos button { border: 1px solid #889; padding: 1px 8px 2px; margin: 0 3px 4px 0; background: #f4f5f7; }
+  #mandos button[aria-pressed="true"] { background: #234; color: #fff; }
+
+  /* La franja: 1400 × 320 despierta. El origen está arriba a la izquierda. */
+  #scene { position: fixed; left: 0; top: 100%; width: 1400px; height: 320px; transform-origin: 0 0; transition: transform .28s cubic-bezier(.3, 1.2, .5, 1); pointer-events: none; font-family: var(--type); color: var(--ink); user-select: none; }
+  #scene > * { position: absolute; left: 0; top: 0; }
+  #scene button, #mouth { pointer-events: auto; }
+  .ink { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+  #liquid { left: 480px; top: 100px; width: 440px; height: 160px; }
+  #mouth { left: 490px; top: 112px; width: 420px; height: 116px; border-radius: 50%; cursor: grab; touch-action: none; }
+  .holding #mouth, .stirring #mouth { cursor: none; }
+  #gild { opacity: 0; transition: opacity .3s; } .ready #gild { opacity: 1; }
+  .stud { fill: var(--ink); stroke: var(--paper); stroke-width: 2.4; stroke-linejoin: round; } .stud.on { fill: var(--yellow); stroke: var(--ink); }
+  .flame { transform-box: fill-box; transform-origin: 50% 100%; animation: flame 1s steps(1) infinite; }
+  .flame:nth-child(2n) { animation-delay: -.33s; } .flame:nth-child(3n) { animation-delay: -.62s; }
+  @keyframes flame { 33% { transform: scale(.86, 1.16); } 66% { transform: scale(1.1, .82); } }
+
+  .witch { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+  .witch.hop { animation: hop .4s; } @keyframes hop { 40% { transform: translateY(-14px); } }
+  .witch.floats { transform: translateY(-46px) rotate(4deg); animation: float 3.2s ease-in-out .5s infinite alternate; }
+  @keyframes float { from { transform: translateY(-46px) rotate(4deg); } to { transform: translateY(-36px) rotate(-3deg); } }
+  .rays { animation: rays 1.2s steps(1) infinite; } @keyframes rays { 50% { transform: rotate(11deg); } }
+  .puffs { animation: puffs 1.2s steps(1) infinite; } @keyframes puffs { 50% { transform: translateY(-5px) scale(1.06); } }
+  .flakes { animation: flakes 2.4s steps(4) infinite; } @keyframes flakes { to { transform: translateY(26px); } }
+  .throat { animation: throat 1.4s steps(1) infinite; } @keyframes throat { 60% { transform: scaleX(1.12); } }
+  #beard { animation: grow 1.1s steps(9) both; } @keyframes grow { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10px 0); } }
+
+  .jar { width: 50px; height: 66px; cursor: grab; touch-action: none; }
+  #scene > .jar { transition: transform .15s; } #scene > .jar:hover { transform: translateY(-4px); }
+  .jar.away { visibility: hidden; } .jar.empty { opacity: .8; }
+  .jar.nudge { animation: nudge .9s steps(2) infinite; } @keyframes nudge { 50% { transform: translateY(-9px) rotate(-5deg); } }
+  #held { width: 50px; height: 66px; transform-origin: 25px 6px; }
+  #spoon { width: 0; height: 0; } #spoon.nudge svg { animation: nudge .9s steps(2) infinite; }
+
+  #recipe { left: 8px; top: 62px; width: 146px; height: 258px; }
+  #flask { left: 156px; top: 148px; width: 84px; height: 170px; transform-origin: 50% 100%; }
+  #flask .cork { transition: transform .2s; } .ready #flask .cork { transform: translateY(-9px) rotate(9deg); transform-box: fill-box; }
+  #flask.nudge { animation: nudge .9s steps(2) infinite; } #flask.away { visibility: hidden; }
+  .flying { z-index: 5; }
+
+  #sheet { left: 1150px; top: 40px; width: 240px; height: 280px; }
+  #print { left: 14px; top: 16px; width: 212px; height: 126px; position: absolute; }
+  #print.new { animation: stamp .5s steps(5); } @keyframes stamp { from { transform: translateY(-24px); opacity: 0; } 60% { transform: translateY(0); opacity: 1; } 80% { transform: translateY(3px); } }
+  #verse { position: absolute; left: 12px; top: 150px; width: 216px; margin: 0; font: 700 16.5px/20px var(--type); text-align: center; }
+  #six { position: absolute; left: 14px; top: 200px; display: flex; gap: 4px; }
+  #six button { width: 32px; height: 66px; position: relative; } #six button:hover svg { transform: translateY(-2px); }
+  #six button[aria-pressed="true"]::after { content: ""; position: absolute; left: 3px; right: 3px; bottom: 0; height: 4px; background: var(--red); }
+
+  #say { z-index: 6; font: 700 17px/21px var(--type); white-space: nowrap; padding: 9px 26px 10px; transition: opacity .15s; }
+  #say svg { position: absolute; left: 0; top: 0; z-index: -1; }
+  #app:not(.awake) #say { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { #scene *, #scene { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<article class="win" id="doc"><header>Informe trimestral</header><div contenteditable="true" spellcheck="false"><h2>Informe trimestral</h2><p>Esto hace de tu ventana de trabajo. Escribe aquí y haz clic donde quieras: donde no hay dibujo, el clic llega a esta ventana.</p><p>Aparta el ratón del caldero y la franja se encoge.</p><p>Las ventas del trimestre crecieron un 4 % respecto al anterior. El equipo cerró doce proyectos y abrió otros nueve.</p></div></article>
+<article class="win" id="cod"><header>index.ts</header><div>import { abrir } from "./puerta";
+
+export function saludar(nombre: string) {
+  if (!nombre) return "hola";
+  return `hola, ${nombre}`;
+}
+
+abrir();</div></article>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <defs>
+    <filter id="cut" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="7" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" result="art" />
+      <feMorphology in="art" operator="dilate" radius="2.6" result="fat" />
+      <feFlood flood-color="#f0dfb6" /><feComposite in2="fat" operator="in" result="edge" />
+      <feMerge><feMergeNode in="edge" /><feMergeNode in="art" /></feMerge>
+    </filter>
+    <g id="s"><path d="M-3 9L9 -3M3 15L15 3" stroke-width="2.2" /></g>
+    <g id="d"><circle cx="3" cy="3" r="1.500" /><circle cx="9" cy="9" r="1.500" /></g>
+    <g id="w"><path d="M-1 4q3.500 -4 7 0t7 0M-1 10q3.500 -4 7 0t7 0" stroke-width="1.800" fill="none" /></g>
+    <pattern id="h0" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#2b241d" /></pattern>
+    <pattern id="h1" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#cf3a24" /><use href="#s" stroke="#ea7a62" /></pattern>
+    <pattern id="h2" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#ecb62b" /><use href="#d" fill="#fbe39a" /></pattern>
+    <pattern id="h3" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#245394" /><use href="#w" stroke="#7aa0d2" /></pattern>
+    <pattern id="h4" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#de7320" /><use href="#s" stroke="#cf3a24" /><use href="#d" fill="#ecb62b" /></pattern>
+    <pattern id="h5" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#3f8448" /><use href="#w" stroke="#245394" /><use href="#d" fill="#ecb62b" /></pattern>
+    <pattern id="h6" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="#6b3a7c" /><use href="#s" stroke="#cf3a24" /><use href="#w" stroke="#245394" /></pattern>
+  </defs>
+</svg>
+
+<main id="app" class="awake">
+  <div id="scene">
+    <div id="centella" class="witch"></div>
+    <div id="pot"></div>
+    <canvas id="liquid" width="880" height="320" aria-hidden="true"></canvas>
+    <div id="mouth" title="Remueve aquí"></div>
+    <div id="spoon"></div>
+    <div id="hands" class="witch"></div>
+    <div id="retama" class="witch"></div>
+    <div id="bruma" class="witch"></div>
+    <button id="jar1" class="jar" type="button" aria-label="Frasco rojo de Centella"></button>
+    <button id="jar2" class="jar" type="button" aria-label="Frasco amarillo de Retama"></button>
+    <button id="jar3" class="jar" type="button" aria-label="Frasco azul de Bruma" hidden></button>
+    <div id="recipe" role="img"></div>
+    <button id="flask" type="button" aria-label="Embotellar"></button>
+    <div id="sheet"><div id="paper"></div><div id="print"></div><p id="verse" aria-live="polite"></p><div id="six" role="group" aria-label="Elige la receta"></div></div>
+    <div id="held" hidden></div>
+    <div id="say" role="status" hidden></div>
+  </div>
+</main>
+
+<details id="mandos" open><summary>Mandos del boceto</summary>
+  <p>Finura del líquido. Más fina: vetas más bonitas y mezcla más lenta.</p>
+  <button data-n="48">Gruesa</button><button data-n="64">Media</button><button data-n="96">Fina</button>
+  <p>Ver un efecto sin preparar la poción</p>
+  <span id="fx"></span>
+  <p>Escritorio</p>
+  <button data-dark="">Claro</button><button data-dark="1">Oscuro</button><button id="again">Empezar de cero</button>
+</details>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/* ------------------------------------------------------------------ Dibujo */
+const I = "var(--ink)", P = "var(--paper)";
+/** Un corte de gubia: fino en las puntas, ancho en medio. */
+const lens = (x1, y1, x2, y2, w = 2.4, bend = 0) => {
+  const [dx, dy] = [x2 - x1, y2 - y1], l = Math.hypot(dx, dy) || 1, [nx, ny] = [-dy / l, dx / l];
+  const at = (o) => `${((x1 + x2) / 2 + nx * o).toFixed(1)} ${((y1 + y2) / 2 + ny * o).toFixed(1)}`;
+  return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${at(bend * 2 + w)} ${x2.toFixed(1)} ${y2.toFixed(1)}Q${at(bend * 2 - w)} ${x1.toFixed(1)} ${y1.toFixed(1)}Z`;
+};
+const cuts = (list, color = P) => `<path d="${list.map((c) => lens(...c)).join("")}" fill="${color}"/>`;
+const shape = (d, fill, w = 3.4) => `<path d="${d}" fill="${fill}" stroke="${I}" stroke-width="${w}" stroke-linejoin="round"/>`;
+const line = (d, w = 3, color = I) => `<path d="${d}" class="ink" style="stroke:${color};stroke-width:${w}"/>`;
+const dot = (x, y, r, fill = I, w = 0) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"${w ? ` stroke="${I}" stroke-width="${w}"` : ""}/>`;
+const svg = (w, h, body, extra = "") => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true" ${extra}>${body}</svg>`;
+const cut = (body) => `<g filter="url(#cut)">${body}</g>`;
+const at = (x, y, body, more = "") => `<g transform="translate(${x} ${y})${more}">${body}</g>`;
+
+const POT = { x: 700, y: 168, rx: 226, ry: 66 };
+const LIQ = { x: 700, y: 176, rx: 204, ry: 54 };
+
+function star(x, y, r, attrs) {
+  const p = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; return `${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; });
+  return `<path d="M${p.join("L")}Z" ${attrs}/>`;
+}
+
+function pot() {
+  const { x, y, rx, ry } = POT;
+  const body = `M${x - rx + 4} ${y + 4}C${x - rx - 26} ${y + 70} ${x - 206} ${y + 138} ${x - 116} ${y + 147}H${x + 116}C${x + 206} ${y + 138} ${x + rx + 26} ${y + 70} ${x + rx - 4} ${y + 4}Z`;
+  // Las tallas siguen la panza: largas donde da la luz, a la izquierda, y un filo a la derecha.
+  const carve = [];
+  const along = (a1, a2, t, w) => {
+    const R = 236 - 6 * t - 92 * t ** 3, y0 = y + 34 + 88 * t, sag = 56 - 34 * t;
+    const p = (a) => [x + R * Math.cos(a), y0 + sag * Math.sin(a) - 22];
+    const [p1, p2, m] = [p(a1), p(a2), p((a1 + a2) / 2)];
+    const bend = Math.hypot(m[0] - (p1[0] + p2[0]) / 2, m[1] - (p1[1] + p2[1]) / 2);
+    carve.push([...p1, ...p2, w, bend]);
+  };
+  for (let i = 0; i < 13; i++) {
+    const t = i / 12;
+    if (t > 0.36 && t < 0.62) continue;
+    along(2.98 - 0.12 * (i % 2), 2.32 - 0.09 * ((i * 5) % 4), t, 3.1);
+    along(2.2 - 0.05 * (i % 3), 1.98 - 0.08 * (i % 2), t, 1.8);
+    if (i % 2) along(1.86, 1.76, t, 1.2);
+    along(0.42 + 0.05 * (i % 3), 0.16, t, 1.9);
+  }
+  const band = (dy) => `M${x - 236} ${y + 38 + dy}C${x - 200} ${y + 98 + dy} ${x + 200} ${y + 98 + dy} ${x + 236} ${y + 38 + dy}`;
+  const ear = (side) => `<circle cx="${x + side * (rx + 12)}" cy="${y + 40}" r="19" fill="none" stroke="${I}" stroke-width="10"/><circle cx="${x + side * (rx + 12)}" cy="${y + 40}" r="19" fill="none" stroke="${P}" stroke-width="1.800" stroke-dasharray="26 9"/>`;
+  const well = Array.from({ length: 34 }, (_, i) => {
+    const a = Math.PI * (1.04 + (0.92 * i) / 33), len = 7 + 5 * ((i * 7) % 3);
+    return [x + 206 * Math.cos(a), y + 3 + 57 * Math.sin(a), x + 202 * Math.cos(a), y + 3 + 57 * Math.sin(a) + len, 1.5];
+  });
+  const flames = [-150, -112, -70, -28, 18, 62, 104, 146].map((dx, i) => {
+    const h = 17 + ((i * 11) % 11), px = x + dx, b = 321;
+    const f = (s, c) => `<path d="M${px - 13 * s} ${b}C${px - 17 * s} ${b - h * 0.5 * s} ${px - 2 * s} ${b - h * 0.6 * s} ${px + 3 * s} ${b - h * 1.25 * s}C${px + 8 * s} ${b - h * 0.7 * s} ${px + 18 * s} ${b - h * 0.5 * s} ${px + 13 * s} ${b}Z" ${c}/>`;
+    return `<g class="flame">${f(1, `fill="var(--red)" stroke="${I}" stroke-width="3"`)}${f(0.52, `fill="var(--yellow)"`)}</g>`;
+  }).join("");
+  return svg(1400, 320, cut(`
+    ${ear(-1)}${ear(1)}
+    ${[-120, 0, 120].map((d) => `<path d="M${x + d - 13} ${y + 138}l-4 18h34l-4 -18z" fill="${I}"/>`).join("")}
+    <clipPath id="belly"><path d="${body}"/></clipPath>
+    <path d="${body}" fill="${I}"/>
+    <g clip-path="url(#belly)">${cuts(carve)}
+      <path d="${band(0)}M${x + 236} ${y + 68}" fill="none" stroke="${P}" stroke-width="2.600"/><path d="${band(30)}" fill="none" stroke="${P}" stroke-width="2.600"/>
+    </g>
+    <ellipse cx="${x}" cy="${y}" rx="${rx + 5}" ry="${ry + 4}" fill="${I}"/>
+    <ellipse cx="${x}" cy="${y - 1}" rx="${rx - 3}" ry="${ry - 3}" fill="none" stroke="${P}" stroke-width="2.800" stroke-dasharray="90 7 34 5 130 9 18 5"/>
+    <ellipse cx="${x}" cy="${y + 2}" rx="${rx - 15}" ry="${ry - 8}" fill="#080605"/>
+    ${cuts(well, "#8d7c5c")}`))
+    // Lo que cambia va aparte: así el caldero no se vuelve a grabar con cada llama.
+    + svg(1400, 320, `<ellipse id="gild" cx="${x}" cy="${y - 1}" rx="${rx - 3}" ry="${ry - 3}" fill="none" stroke="var(--yellow)" stroke-width="6"/>`
+    + [-74, 0, 74].map((d) => star(x + d, y + 98 - Math.abs(d) * 0.035, 12, 'class="stud"')).join("")
+    + flames, 'style="position:absolute;left:0;top:0"');
+}
+
+/* Las brujas. El origen de cada una es el centro de la cara. */
+const RAYS = Array.from({ length: 15 }, (_, i) => { const a = (i / 15) * 2 * Math.PI, r = i % 2 ? 100 : 86; return [74 * Math.cos(a), 74 * Math.sin(a) - 14, r * 1.22 * Math.cos(a), r * 1.22 * Math.sin(a) - 14, 4.2]; });
+function rays() {
+  const d = RAYS.map((r) => lens(...r)).join("");
+  return `<g class="rays" style="transform-origin:0 -14px"><path d="${d}" fill="var(--yellow)" stroke="${I}" stroke-width="2"/></g>`;
+}
+
+function retamaHat(y = 0) {
+  return at(0, y, shape("M-68 -13C-46 -32 44 -34 70 -15C48 0 -44 2 -68 -13Z", I)
+    + shape("M-38 -20C-36 -44 -28 -66 -14 -80C4 -98 34 -96 48 -76C36 -80 24 -76 22 -64C28 -50 36 -36 38 -20C14 -12 -16 -12 -38 -20Z", I)
+    + `<path d="M-37 -30C-14 -22 16 -22 36 -30L38 -19C16 -11 -16 -11 -38 -19Z" fill="url(#h2)"/>`
+    + cuts([[-30, -36, -14, -72, 2.4, 3], [-21, -36, -7, -72, 2, 2.500], [-11, -37, 0, -66, 1.500, 1], [28, -38, 17, -62, 1.500, -1], [8, -84, 38, -82, 1.800, -4], [-60, -13, -42, -19, 2], [44, -20, 62, -15, 1.800]])
+    // Un ramito de retama, su flor.
+    + line("M-30 -26C-40 -38 -46 -46 -50 -58M-36 -34C-46 -38 -54 -40 -60 -40", 2.500) + [[-50, -58], [-60, -40], [-44, -47], [-53, -48], [-38, -37]].map(([a, b]) => dot(a, b, 4.6, "var(--yellow)", 2)).join(""));
+}
+function retama(fx) {
+  const arm = (skin) => shape("M56 62C78 62 92 60 100 50L112 64C104 84 84 96 58 98Z", I) + cuts([[66, 74, 96, 66, 2, -2]]) + shape("M98 50C100 40 114 38 120 46C126 54 120 66 110 68C102 66 98 58 98 50Z", skin, 3);
+  if (fx === "sapo") {
+    return shape("M-84 190C-104 90 -70 30 0 28C70 30 104 90 84 190Z", "url(#h5)")
+      + `<path d="M-44 200C-54 110 -30 62 0 60C30 62 54 110 44 200Z" fill="${P}" stroke="${I}" stroke-width="3"/>` + cuts([[-30, 100, 30, 100, 1.600, 3], [-34, 122, 34, 122, 1.600, 3], [-36, 144, 36, 144, 1.600, 3]], I)
+      + arm("var(--green)")
+      + shape("M-62 12C-70 -26 -42 -40 -28 -26C-16 -34 16 -34 28 -26C42 -40 70 -26 62 12C54 46 -54 46 -62 12Z", "url(#h5)")
+      + `<g class="throat" style="transform-origin:0 30px">${shape("M-34 30C-30 54 30 54 34 30C14 40 -14 40 -34 30Z", P, 3)}</g>`
+      + line("M-52 10C-30 34 30 34 52 10", 4) + dot(-7, -4, 1.800) + dot(7, -4, 1.800)
+      + [-1, 1].map((s) => dot(s * 40, -20, 13, "#fff6d8", 3.2) + `<ellipse cx="${s * 40}" cy="-19" rx="8" ry="3.600" fill="${I}"/>`).join("")
+      + [[-46, 4], [48, 2], [-56, 70], [60, 74], [-62, 110], [66, 116]].map(([a, b]) => dot(a, b, 3.4, "var(--yellow)", 1.800)).join("")
+      + at(0, -20, retamaHat(), " scale(.82)");
+  }
+  const skin = fx === "luz" ? "var(--yellow)" : P;
+  return (fx === "luz" ? rays() : "")
+    + shape("M-30 34C-74 44 -92 92 -98 190H98C92 92 74 44 30 34Z", I)
+    + cuts([[-78, 180, -62, 120, 2.600, 3], [-64, 180, -50, 126, 2.200, 3], [-48, 180, -38, 136, 1.800, 2], [78, 180, 66, 130, 2, -3], [-20, 180, -16, 148, 1.500]])
+    + shape("M-34 34C-70 42 -86 74 -90 104C-58 122 -28 138 0 146C28 138 58 122 90 104C86 74 70 42 34 34C14 54 -14 54 -34 34Z", "url(#h2)")
+    + line("M-6 144L0 118L7 144M-70 100C-56 78 -44 62 -30 52M70 100C56 78 44 62 30 52", 2.600)
+    + arm(skin)
+    + shape("M-44 -8C-58 2 -56 26 -42 30C-34 32 -28 26 -30 18ZM44 -8C58 2 56 26 42 30C34 32 28 26 30 18Z", "#b9ab8c", 3) + cuts([[-50, 4, -40, 24, 1.500, -2], [50, 4, 40, 24, 1.500, 2]], I)
+    + shape("M-36 -14C-42 12 -30 34 -10 40C-4 46 8 46 12 40C32 34 42 12 36 -14Z", skin)
+    + (fx === "luz" ? dot(-15, 0, 7, "#fffbe6", 2.600) + dot(17, 0, 7, "#fffbe6", 2.600) + dot(-15, 0, 2.600) + dot(17, 0, 2.600) : line("M-25 2C-21 -7 -11 -7 -7 2M9 2C13 -7 23 -7 27 2", 3.4))
+    + line("M-28 -9C-22 -14 -12 -14 -7 -9M9 -9C14 -14 24 -14 29 -9", 2.200)
+    + shape("M-2 0C2 10 14 14 10 22C6 28 -8 27 -9 19C-8 12 -5 8 -4 0", skin, 2.800)
+    + line("M-17 30C-6 37 10 37 20 28", 3) + dot(15, 19, 2.200) + cuts([[-31, 12, -22, 17, 1.200], [-30, 17, -21, 22, 1.200], [24, 12, 32, 9, 1.200], [24, 17, 32, 14, 1.200]], fx === "luz" ? I : "var(--red)")
+    + retamaHat();
+}
+
+function centella(fx) {
+  const skin = fx === "humo" ? "var(--red)" : P;
+  const curls = [[-34, -6, 13], [-41, 9, 13], [-34, 25, 12], [34, -6, 13], [41, 9, 13], [34, 25, 12], [-24, 34, 10], [24, 34, 10]];
+  return `<g>${curls.map(([a, b, r]) => dot(a, b, r + 1.600)).join("")}${curls.map(([a, b, r]) => dot(a, b, r - 1.400, "url(#h1)")).join("")}</g>`
+    + curls.map(([a, b, r]) => line(`M${a - r * 0.4} ${b + 1}a${r * 0.4} ${r * 0.4} 0 1 1 ${r * 0.5} ${r * 0.4}`, 1.800)).join("")
+    + shape("M-30 32C-44 38 -58 52 -62 76H62C58 52 44 38 30 32Z", I)
+    + shape("M-28 -14C-31 12 -20 32 0 35C20 32 31 12 28 -14Z", skin)
+    + dot(-11, 0, 8.4, "#fff6d8", 2.800) + dot(12, -1, 9, "#fff6d8", 2.800) + `<g class="pupil">${dot(-11, 0, 3.400)}${dot(12, -1, 3.600)}</g>`
+    + cuts([[-22, -10, -4, -12, 2, 2], [4, -13, 23, -11, 2, 2]], I)
+    + line("M1 5L-6 15L3 16", 2.600)
+    + `<path d="M-15 20C-4 26 8 26 17 18C14 31 -9 33 -15 20Z" fill="${I}"/><path d="M-6 23.500h5v5h-5z" fill="#fff6d8"/>`
+    + [[-20, 11], [-17, 15], [20, 10], [23, 14]].map(([a, b]) => dot(a, b, 1.300, skin === P ? "var(--red)" : I)).join("")
+    + shape("M-52 -12C-32 -28 30 -29 53 -14C32 -2 -32 0 -52 -12Z", I)
+    + shape("M-28 -18L-17 -42L-31 -42L4 -66L-3 -50L15 -52L28 -18C10 -12 -12 -12 -28 -18Z", I)
+    + `<path d="M-27 -26C-10 -19 12 -19 26 -26L28 -17C10 -11 -12 -11 -28 -17Z" fill="url(#h1)"/>`
+    + cuts([[-19, -30, -9, -46, 1.800, 1], [-9, -30, 0, -50, 1.600, 1], [-18, -45, -2, -57, 1.500], [18, -32, 11, -47, 1.300], [-45, -12, -31, -17, 1.700], [33, -17, 46, -14, 1.500]])
+    + (fx === "humo" ? `<g class="puffs" style="transform-origin:0 0">${[-1, 1].map((s) => [[60, 0, 9], [74, -10, 12], [92, -24, 15], [80, -34, 12]].map(([a, b, r]) => dot(s * a, b, r, P, 2.800) + line(`M${s * a - r * 0.4} ${b + r * 0.2}a${r * 0.4} ${r * 0.4} 0 1 1 ${r * 0.6} ${r * 0.3}`, 1.600)).join("")).join("")}</g>` : "");
+}
+/** Por delante del borde: las manos y, si toca, la barba. */
+const beard = (long = 1) => {
+  const y = (v) => (v * long).toFixed(0);
+  return shape(`M-28 6C-40 ${y(44)} -26 ${y(74)} -36 ${y(112)}C-44 ${y(150)} -24 ${y(176)} -34 ${y(208)}C-32 ${y(236)} -10 ${y(226)} -2 ${y(246)}C6 ${y(226)} 32 ${y(236)} 32 ${y(208)}C24 ${y(176)} 44 ${y(150)} 34 ${y(112)}C26 ${y(74)} 40 ${y(44)} 28 6C20 12 12 13 6 16C2 12 -2 12 -6 16C-12 13 -20 12 -28 6Z`, "url(#h4)")
+    + `<path d="M-15 21C-4 27 8 27 17 19C14 31 -9 33 -15 21Z" fill="${I}"/>`
+    + cuts([[-24, y(46) * 1, -26, y(100) * 1, 2, 5], [-10, y(40) * 1, -12, y(120) * 1, 2.200, 6], [6, y(44) * 1, 8, y(110) * 1, 2, -5], [20, y(50) * 1, 24, y(100) * 1, 2, -4], [-26, y(130) * 1, -22, y(196) * 1, 2.200, -5], [-8, y(136) * 1, -4, y(214) * 1, 2.200, 5], [10, y(130) * 1, 12, y(206) * 1, 2.200, -5], [25, y(140) * 1, 22, y(198) * 1, 2, 4]], I);
+};
+const centellaHands = () => shape("M-74 32C-78 24 -66 20 -62 26C-58 20 -48 22 -48 29C-44 42 -52 48 -60 47C-70 48 -76 42 -74 32Z", P, 3) + line("M-67 28V40M-60 27V40M-53 29V40", 2)
+  + shape("M34 44C54 44 66 34 70 20L86 24C86 46 66 62 38 62Z", I) + cuts([[46, 52, 72, 36, 1.800, -3]]) + shape("M66 22C64 10 78 4 86 10C94 14 92 28 84 30C76 32 68 30 66 22Z", P, 3);
+
+function bruma(fx) {
+  const hair = "M-28 -18C-46 20 -44 70 -58 122C-46 130 -30 126 -22 118L-16 10H16L22 118C30 126 46 130 58 122C44 70 46 20 28 -18Z";
+  const up = fx === "flota", hem = up ? 142 : 206;
+  return (up ? [-1, 1].map((s) => shape(`M${s * 12 - 9} ${hem - 8}L${s * 14 - 7} ${hem + 40}H${s * 14 + 7}L${s * 12 + 9} ${hem - 8}Z`, "url(#h6)", 3) + shape(`M${s * 14 - 8} ${hem + 38}H${s * 14 + 8}C${s * 14 + 9} ${hem + 46} ${s * 34} ${hem + 46} ${s * 38} ${hem + 40}C${s * 42} ${hem + 54} ${s * 30} ${hem + 58} ${s * 14 - s * 8} ${hem + 56}Z`, I, 2.500)).join("") : "")
+    + shape(`M-22 40C-52 50 -64 100 -70 ${hem}C-30 ${hem + 13} 30 ${hem + 13} 70 ${hem}C64 100 52 50 22 40Z`, I)
+    + cuts([[-54, hem - 6, -46, hem - 62, 2.600, 3], [-40, hem - 2, -34, hem - 60, 2.200, 2], [-26, hem, -22, hem - 50, 1.600, 1], [54, hem - 6, 48, hem - 60, 2, -3], [38, hem - 2, 34, hem - 48, 1.500, -1]])
+    + (up ? line("M-46 96C-70 128 -96 96 -112 104", 6) + line("M-46 96C-70 128 -96 96 -112 104", 2.600, "#c89a5b") : "")
+    + shape(hair, "url(#h3)") + cuts([[-36, 20, -46, 112, 2, 3], [-26, 26, -32, 116, 1.800, 2], [36, 20, 46, 112, 2, -3], [26, 26, 32, 116, 1.800, -2]], I)
+    + shape("M-54 74C-76 76 -92 72 -100 60L-114 74C-104 96 -80 106 -52 102Z", I) + cuts([[-62, 88, -96, 78, 2, 2]]) + shape("M-100 60C-102 50 -116 48 -122 56C-126 64 -120 76 -110 78C-102 76 -98 68 -100 60Z", P, 3)
+    + shape("M-26 -16C-30 16 -16 46 -2 52C14 48 30 16 26 -16Z", P)
+    + (fx === "nieve" ? `<path d="M-4 6L-12 26L2 28Z" fill="var(--blue)"/>` : "")
+    + [-1, 1].map((s) => dot(s * 12, 0, 9.500, "#fff6d8", 2.800)).join("") + line("M-2.500 0H2.500M-21 -2L-26 -5M21 -2L26 -5", 2.600)
+    + (fx === "flota" ? `<g class="pupil">${dot(-12, 0, 3.600)}${dot(12, 0, 3.600)}</g>` : `<path d="M-21.500 0a9.500 9.500 0 0 1 19 0zM2.500 0a9.500 9.500 0 0 1 19 0z" fill="${P}" stroke="${I}" stroke-width="2.600"/><g class="pupil">${dot(-12, 3, 2.800)}${dot(12, 3, 2.800)}</g>`)
+    + line("M-1 8L-9 27L2 28", 2.600) + line(fx === "flota" ? "M-6 38a6 5 0 1 0 11 0a6 5 0 1 0 -11 0" : "M-9 39C-3 36 4 36 9 38", 2.800)
+    + cuts([[16, 18, 22, 6, 1.300], [13, 26, 20, 14, 1.300], [10, 34, 17, 22, 1.300]], I)
+    + shape("M-58 -14C-36 -30 34 -31 58 -16C36 -4 -36 -2 -58 -14Z", I)
+    + shape("M-30 -20C-30 -56 -14 -92 20 -98C50 -102 68 -82 64 -56C56 -70 42 -74 33 -62C28 -48 29 -34 30 -20C12 -14 -12 -14 -30 -20Z", I)
+    + `<path d="M-30 -29C-12 -22 12 -22 29 -29L30 -19C12 -13 -12 -13 -30 -19Z" fill="url(#h3)"/>`
+    + cuts([[-22, -34, -6, -74, 2.200, 4], [-13, -34, 3, -78, 2, 4], [-3, -35, 10, -70, 1.500, 2], [22, -36, 24, -60, 1.400], [14, -88, 50, -80, 1.900, -4], [-50, -14, -34, -20, 1.800], [36, -20, 50, -16, 1.600]])
+    + line("M64 -56V-48", 2) + `<path d="M70 -46a11 11 0 1 0 1 17a9 9 0 1 1 -1 -17z" fill="var(--blue)" stroke="${I}" stroke-width="2"/>`
+    + (fx === "nieve" ? shape("M-64 -14C-58 -26 -42 -26 -36 -32C-34 -62 -16 -100 22 -106C54 -110 74 -86 68 -60C58 -56 60 -76 46 -72C34 -70 38 -52 32 -46C40 -38 34 -30 44 -26C58 -26 66 -18 60 -10C52 -4 46 -14 36 -8C26 -2 16 -12 6 -6C-6 0 -14 -12 -26 -6C-38 0 -46 -12 -64 -14Z", "#fbf5e4", 3)
+      + cuts([[-20, -40, -6, -76, 1.600, 4], [6, -92, 40, -90, 1.600, -4], [-40, -18, -14, -16, 1.300, 1]], "#7aa0d2")
+      + [-44, -18, 12, 40].map((a, i) => `<path d="M${a - 4} -8h8l-4 ${13 + 5 * (i % 2)}z" fill="#dfe8ee" stroke="${I}" stroke-width="1.800"/>`).join("")
+      + `<g class="flakes">${[[-74, -60], [-60, 6], [80, -30], [70, 20], [-84, -14], [88, 6]].map(([a, b]) => line(`M${a - 5} ${b}h10M${a - 3} ${b - 4}l6 8M${a + 3} ${b - 4}l-6 8`, 2.200, "#fbf5e4") + line(`M${a - 5} ${b}h10`, 1, I)).join("")}</g>` : "");
+}
+const WITCHES = {
+  retama: { x: 330, y: 168, art: retama, mouth: [330, 196] },
+  centella: { x: 826, y: 77, art: centella, mouth: [826, 101] },
+  bruma: { x: 1050, y: 148, art: bruma, mouth: [1050, 186] },
+};
+
+const FLASK = "M32 16H52V46C52 57 78 68 78 98V142Q78 156 64 156H20Q6 156 6 142V98C6 68 32 57 32 46Z";
+/** Una botella a franjas. `level` es cuánto está llena. */
+function flask(shares, level, id, cork = true) {
+  let y = 153;
+  const tall = 100 * level;
+  const bands = shares.map((s, i) => {
+    if (s < 0.015) return "";
+    const h = s * tall;
+    y -= h;
+    return `<rect x="4" y="${y.toFixed(1)}" width="76" height="${(h + 0.6).toFixed(1)}" fill="url(#h${i + 1})"/><path d="M4 ${y.toFixed(1)}H80" stroke="${I}" stroke-width="2"/>`;
+  }).join("");
+  return `<clipPath id="${id}"><path d="${FLASK}"/></clipPath><path d="${FLASK}" fill="#fbf0d0"/><g clip-path="url(#${id})">${bands}</g>
+    <path d="${FLASK}" class="ink" style="stroke-width:4"/>${cuts([[14, 96, 14, 136, 2.200], [21, 88, 20, 104, 1.500]], "#fffbe9")}
+    ${cork ? `<g class="cork"><rect x="30" y="5" width="24" height="16" fill="var(--paper-dark)" stroke="${I}" stroke-width="3.400"/>${cuts([[35, 10, 42, 16, 1], [44, 9, 49, 14, 1]], I)}</g>` : ""}`;
+}
+function jar(ink, level) {
+  const body = "M10 22C5 27 4 31 4 38V56Q4 63 11 63H39Q46 63 46 56V38C46 31 45 27 40 22V15H10Z";
+  const top = 61 - 36 * level;
+  return svg(50, 66, `<clipPath id="j${ink}${level}"><path d="${body}"/></clipPath><path d="${body}" fill="${P}" stroke="${P}" stroke-width="8"/><path d="${body}" fill="#fbf0d0"/>
+    <g clip-path="url(#j${ink}${level})">${level ? `<rect y="${top}" width="50" height="44" fill="url(#h${ink})"/><path d="M0 ${top}H50" stroke="${I}" stroke-width="2.200"/>` : ""}</g>
+    <path d="${body}" class="ink" style="stroke-width:3.800"/>${cuts([[10, 34, 10, 54, 1.800]], "#fffbe9")}<rect x="12" y="4" width="26" height="14" fill="var(--paper-dark)" stroke="${I}" stroke-width="3"/>`);
+}
+const spoon = () => svg(1, 1, cut(shape("M-5 4L-60 -118C-66 -128 -54 -136 -47 -127L7 1Z", "#c89a5b", 3.200) + cuts([[-6, -10, -46, -102, 1.500], [-14, -34, -52, -118, 1.200]], I) + `<circle cx="-54" cy="-122" r="3" fill="${I}"/>`)
+  + `<ellipse cx="1" cy="3" rx="19" ry="6" class="ink" style="stroke:var(--paper);stroke-width:2.400" stroke-dasharray="20 6 9 5"/>`);
+
+/* ---------------------------------------------------------------- Recetas */
+// En este orden: roja, amarilla, azul, naranja, verde, morada, luz.
+const RECIPES = [
+  { id: "naranja", name: "Barba de un rato", shares: [.1, .1, 0, .8, 0, 0, 0], steps: [2, 2, 0], who: "centella", fx: "barba", verse: ["Con la naranja, a Centella", "la barba ya la atropella."] },
+  { id: "verde", name: "Croar de oído", shares: [0, .1, .1, 0, .8, 0, 0], steps: [0, 2, 2], who: "retama", fx: "sapo", verse: ["Retama bebió la verde:", "reta a los sapos y pierde."] },
+  { id: "morada", name: "Pies de pluma", shares: [.1, 0, .1, 0, 0, .8, 0], steps: [3, 0, 3], who: "bruma", fx: "flota", verse: ["Bruma probó la morada:", "hay que tenerla amarrada."] },
+  { id: "roja", name: "Guindilla mansa", shares: [1, 0, 0, 0, 0, 0, 0], steps: [4, 0, 0], who: "centella", fx: "humo", verse: ["Probó Centella la roja", "y ahora humea si se moja."] },
+  { id: "amarilla", name: "Bostezo de sol", shares: [0, 1, 0, 0, 0, 0, 0], steps: [0, 4, 0], who: "retama", fx: "luz", verse: ["Retama, con la amarilla,", "da más luz que una bombilla."] },
+  { id: "azul", name: "Relente", shares: [0, 0, 1, 0, 0, 0, 0], steps: [0, 0, 4], who: "bruma", fx: "nieve", verse: ["Bebió Bruma la azulada", "y en su sombrero hay nevada."] },
+];
+const STARS = [0.75, 0.85, 0.95];
+const ENOUGH = 0.35;
+const match = (shares, recipe) => 1 - shares.reduce((s, v, i) => s + Math.abs(v - recipe.shares[i]), 0) / 2;
+function judge(shares) {
+  const [best, how] = RECIPES.map((r) => [r, match(shares, r)]).sort((a, b) => b[1] - a[1])[0];
+  const stars = STARS.filter((s) => how >= s).length;
+  return stars ? { recipe: best, stars } : null;
+}
+
+/* ---------------------------------------------------------------- Líquido */
+const MIX = Array.from({ length: 8 }, () => new Uint8Array(8));
+for (const [a, b, c] of [[1, 2, 4], [2, 3, 5], [1, 3, 6]]) MIX[a][b] = MIX[b][a] = c;
+const rnd = Math.random;
+
+class Brew {
+  constructor(n) {
+    this.n = n;
+    this.R = n / 2 - 1.5;
+    this.mid = (n - 1) / 2;
+    this.cells = new Uint8Array(n * n);
+    this.inside = [];
+    this.isIn = new Uint8Array(n * n);
+    for (let i = 0; i < n * n; i++) if (Math.hypot((i % n) - this.mid, Math.floor(i / n) - this.mid) <= this.R) { this.inside.push(i); this.isIn[i] = 1; }
+    this.size = this.inside.length;
+    this.measure = Math.round(this.size / 8);
+    this.reach = (18 * n) / 96;
+    this.wide = this.rings(this.mid, this.mid, this.R + 1);
+    this.next = [-1, 1, -n, n];
+    this.ring = [-1, 1, -n, n, -n - 1, -n + 1, n - 1, n + 1];
+  }
+  toCell(u) { return u * this.R + this.mid; }
+  /** Ocupa el caldo libre más cercano. Devuelve cuánto entró. */
+  pour(x, y, ink, amount) {
+    const { n, cells } = this;
+    const free = this.inside.filter((i) => !cells[i]).map((i) => [Math.hypot((i % n) - x, Math.floor(i / n) - y) + rnd() * 1.5, i]).sort((a, b) => a[0] - b[0]);
+    for (const [, i] of free.slice(0, amount)) cells[i] = ink;
+    return Math.min(amount, free.length);
+  }
+  /** En reposo apenas reacciona: mezclar es cosa de la cuchara. */
+  tick(drift = 0.2, react = 0.06, only = this.inside, times = 1) {
+    const { cells: c, isIn, next, ring } = this, last = c.length;
+    for (let k = only.length * times; k > 0; k--) {
+      const i = only[(rnd() * only.length) | 0], j = i + next[(rnd() * 4) | 0];
+      if (!isIn[j] || c[i] === c[j]) continue;
+      const a = c[i], b = c[j], made = MIX[a][b];
+      if (made && rnd() < react) { c[i] = c[j] = made; continue; }
+      // Las tintas iguales se buscan: se cambian de sitio si quedan más juntas o, rara vez, por azar.
+      let gain = 0;
+      for (const d of ring) {
+        const p = i + d, q = j + d;
+        if (p !== j && p >= 0 && p < last && isIn[p]) gain += (c[p] === b) - (c[p] === a);
+        if (q !== i && q >= 0 && q < last && isIn[q]) gain += (c[q] === a) - (c[q] === b);
+      }
+      if (gain > 0 ? rnd() < 0.6 : rnd() < drift * Math.exp(gain * 0.6)) { c[i] = b; c[j] = a; }
+    }
+  }
+  rings(x, y, radius) {
+    const { n, isIn } = this;
+    const rings = Array.from({ length: Math.ceil(radius) }, () => []);
+    for (let cy = Math.max(0, Math.floor(y - radius)); cy <= Math.min(n - 1, y + radius); cy++)
+      for (let cx = Math.max(0, Math.floor(x - radius)); cx <= Math.min(n - 1, x + radius); cx++) {
+        const d = Math.hypot(cx - x, cy - y);
+        if (isIn[cy * n + cx] && d < radius) rings[Math.floor(d)]?.push([Math.atan2(cy - y, cx - x), cy * n + cx]);
+      }
+    return rings.map((r) => r.sort((a, b) => a[0] - b[0]).map(([, i]) => i));
+  }
+  /** Cada anillo gira entero: no se pierde ni una celda. */
+  turn(rings, radius, angle) {
+    const { cells } = this;
+    rings.forEach((ring, r) => {
+      const l = ring.length;
+      if (l < 2) return;
+      const shift = Math.floor((angle * (1 - r / radius) * l) / (2 * Math.PI) + rnd());
+      if (!shift) return;
+      const old = ring.map((i) => cells[i]);
+      ring.forEach((i, k) => (cells[i] = old[(((k - shift) % l) + l) % l]));
+    });
+  }
+  stir(x, y, dx, dy) {
+    const far = Math.hypot(dx, dy);
+    if (!far) return;
+    const [rx, ry] = [x - this.mid, y - this.mid], cross = rx * dy - ry * dx;
+    const sense = cross < 0 ? -1 : 1, unit = 96 / this.n;
+    this.turn(this.rings(x, y, this.reach), this.reach, sense * Math.min(1.6, far * 0.16 * unit * 0.67));
+    this.turn(this.wide, this.R + 1, (Math.max(-1, Math.min(1, cross / (this.R * this.R))) * 0.55));
+  }
+  churn(x, y) { this.tick(0.8, 0.3, this.inside.filter((i) => Math.hypot((i % this.n) - x, Math.floor(i / this.n) - y) < this.reach), 5); }
+  count() { const out = new Array(8).fill(0); for (const i of this.inside) out[this.cells[i]]++; return out; }
+  get filled() { return 1 - this.count()[0] / this.size; }
+  shares() { const c = this.count(), all = this.size - c[0]; return c.slice(1).map((v) => (all ? v / all : 0)); }
+}
+
+/** Pinta la rejilla como tres tintas planas sobreimpresas, cada una con su trama. */
+function createView() {
+  const canvas = $("liquid"), ctx = canvas.getContext("2d");
+  const [W, H] = [LIQ.rx * 2, LIQ.ry * 2];
+  const flat = document.createElement("canvas");
+  [flat.width, flat.height] = [W, H];
+  const fctx = flat.getContext("2d"), image = fctx.createImageData(W, H);
+  const RGB = [[38, 31, 25], [207, 58, 36], [236, 182, 43], [36, 83, 148], [222, 115, 32], [63, 132, 72], [107, 58, 124], [255, 243, 201]];
+  const TINT = [[78, 66, 50], [234, 122, 98], [251, 227, 154], [122, 160, 210]];
+  const INK = [23, 18, 14];
+  // Qué tramas lleva cada color: rayas la roja, puntos la amarilla y ondas la azul.
+  const WEARS = [[], [1], [2], [3], [1, 2], [2, 3], [1, 3], []];
+  const masks = [null, new Uint8Array(W * H), new Uint8Array(W * H), new Uint8Array(W * H)];
+  const still = new Uint8Array(W * H);
+  const pixels = [], warpX = new Float32Array(W * H), warpY = new Float32Array(W * H);
+  const wave = (x, y, s) => Math.sin(x * 0.061 + s) * Math.cos(y * 0.17 + s * 2) + 0.6 * Math.sin(x * 0.13 - y * 0.21 + s * 3) + 0.4 * Math.sin(x * 0.29 + y * 0.4 + s);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const [u, v] = [(x + 0.5 - LIQ.rx) / LIQ.rx, (y + 0.5 - LIQ.ry) / LIQ.ry], p = y * W + x, r = u * u + v * v;
+    if (r >= 1) continue;
+    pixels.push(p);
+    masks[1][p] = (x + 2.4 * y + 400) % 12 < 2.4 ? 1 : 0;
+    const row = Math.floor(y / 5), dx = ((x + (row % 2) * 6) % 12) - 6, dy = (y % 5) - 2.500;
+    masks[2][p] = (dx / 2.300) ** 2 + (dy / 1.300) ** 2 < 1 ? 1 : 0;
+    masks[3][p] = (y + 1.500 * Math.sin(x * 0.42) + 60) % 6.5 < 1.500 ? 1 : 0;
+    still[p] = (Math.sqrt(r) * 9 + 0.12 * wave(x, y, 1)) % 1 < 0.1 && wave(x, y, 4) > 0.1 ? 1 : 0;
+    warpX[p] = wave(x, y, 0);
+    warpY[p] = wave(x, y, 5);
+  }
+  let brew, n, base, fx, fy, fields, chief, hue = new Uint8Array(W * H), settling = 0, painted = 0;
+  const bubbles = [];
+
+  function use(b) {
+    brew = b; n = b.n;
+    base = new Int32Array(W * H); fx = new Float32Array(W * H); fy = new Float32Array(W * H);
+    fields = Array.from({ length: 8 }, () => new Float32Array(n * n)); chief = new Uint8Array(n * n);
+    for (const p of pixels) {
+      const [x, y] = [p % W, Math.floor(p / W)], bend = 0.42;
+      const cx = Math.max(0, Math.min(n - 2, b.toCell((x + 0.5 - LIQ.rx) / LIQ.rx) + bend * warpX[p]));
+      const cy = Math.max(0, Math.min(n - 2, b.toCell((y + 0.5 - LIQ.ry) / LIQ.ry) + bend * warpY[p]));
+      base[p] = Math.floor(cy) * n + Math.floor(cx); fx[p] = cx % 1; fy[p] = cy % 1;
+    }
+    ease(1);
+    settling = 12;
+  }
+  /** Acerca lo que se ve a lo que hay, suavizado con las vecinas. */
+  function ease(by) {
+    const { cells, inside, isIn } = brew;
+    const near = [[0, 4], [-1, 2], [1, 2], [-n, 2], [n, 2], [-n - 1, 1], [-n + 1, 1], [n - 1, 1], [n + 1, 1]];
+    const sum = new Float32Array(8);
+    for (const i of inside) {
+      sum.fill(0);
+      let all = 0;
+      for (const [d, w] of near) if (isIn[i + d]) { sum[cells[i + d]] += w; all += w; }
+      for (let h = 0; h < 7; h++) fields[h][i] += (sum[h] / all - fields[h][i]) * by;
+    }
+    // Fuera del disco se copia la vecina de dentro, para que la orilla no se deshaga.
+    for (const i of inside) for (const d of [-1, 1, -n, n]) { const j = i + d; if (!isIn[j]) for (let h = 0; h < 7; h++) fields[h][j] = fields[h][i]; }
+  }
+  function paint() {
+    const { data } = image, present = [];
+    for (let h = 0; h < 7; h++) if (fields[h].some((v) => v > 0.06)) present.push(h);
+    for (let i = 0; i < chief.length; i++) { let top = -1; for (const h of present) if (fields[h][i] > top) { top = fields[h][i]; chief[i] = h; } }
+    for (const p of pixels) {
+      const b = base[p], own = chief[b];
+      // Rodeado de un solo color no hay nada que calcular.
+      if (own === chief[b + 1] && own === chief[b + n] && own === chief[b + n + 1]) { hue[p] = own; continue; }
+      const tx = fx[p], ty = fy[p];
+      let best = 0, top = -1;
+      for (const h of present) {
+        const f = fields[h];
+        const v = (f[b] * (1 - tx) + f[b + 1] * tx) * (1 - ty) + (f[b + n] * (1 - tx) + f[b + n + 1] * tx) * ty;
+        if (v > top) { top = v; best = h; }
+      }
+      hue[p] = best;
+    }
+    for (const p of pixels) {
+      const h = hue[p];
+      let c = RGB[h];
+      if (h !== hue[p + 1] && p % W < W - 2 || h !== hue[p + W] && p < W * (H - 1)) c = INK;
+      else if (!h) { if (still[p]) c = TINT[0]; }
+      else for (const m of WEARS[h]) if (masks[m][p]) c = WEARS[h].length > 1 ? RGB[m] : TINT[m];
+      const q = p * 4;
+      data[q] = c[0]; data[q + 1] = c[1]; data[q + 2] = c[2]; data[q + 3] = 255;
+    }
+    fctx.putImageData(image, 0, 0);
+  }
+
+  /** `level` baja al embotellar. Devuelve cuánto tardó. */
+  function draw(now, level, aim, mark, every) {
+    if (now - painted < every) return;
+    painted = now;
+    if (settling > 0) { settling--; ease(0.5); paint(); }
+    ctx.setTransform(2, 0, 0, 2, -480 * 2, -100 * 2);
+    ctx.clearRect(480, 100, 440, 160);
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(POT.x, POT.y + 2, POT.rx - 16, POT.ry - 9, 0, 0, 7); ctx.clip();
+    if (!level) return ctx.restore();
+    const k = 0.5 + 0.5 * level, y = LIQ.y + 30 * (1 - level);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(flat, LIQ.x - LIQ.rx * k, y - LIQ.ry * k, W * k, H * k);
+    ctx.lineWidth = 3; ctx.strokeStyle = "#17120e";
+    ctx.beginPath(); ctx.ellipse(LIQ.x, y, LIQ.rx * k, LIQ.ry * k, 0, 0, 7); ctx.stroke();
+    if (level === 1) {
+      // Luna nueva: apenas un aro en el caldo.
+      ctx.strokeStyle = "#f0dfb6"; ctx.lineWidth = 2; ctx.setLineDash([]);
+      ctx.beginPath(); ctx.ellipse(588, 158, 17, 6.5, 0, 0.5, 4.4); ctx.stroke();
+      if (bubbles.length < 5 && rnd() < 0.05) { const a = rnd() * 7, r = Math.sqrt(rnd()) * 0.85; bubbles.push({ x: LIQ.x + LIQ.rx * r * Math.cos(a), y: LIQ.y + LIQ.ry * r * Math.sin(a), t: now, s: 4 + rnd() * 5 }); }
+      for (const b of bubbles) {
+        const t = (now - b.t) / 900, s = b.s * Math.min(1, t * 2);
+        ctx.lineWidth = 2; ctx.strokeStyle = "#17120e"; ctx.fillStyle = "#f0dfb6";
+        ctx.beginPath(); ctx.ellipse(b.x, b.y - s * 0.4, s, s * 0.8, 0, 0, 7); ctx.stroke();
+        ctx.beginPath(); ctx.ellipse(b.x - s * 0.35, b.y - s * 0.7, s * 0.28, s * 0.2, 0, 0, 7); ctx.fill();
+      }
+      for (let i = bubbles.length; i--;) if (now - bubbles[i].t > 900) bubbles.splice(i, 1);
+      const ringAt = (x, yy, r, dash) => { for (const [w, c] of [[5, "#17120e"], [2.400, "#f0dfb6"]]) { ctx.setLineDash(dash); ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(x, yy, r, r * 0.28, 0, 0, 7); ctx.stroke(); } ctx.setLineDash([]); };
+      if (mark) ringAt(LIQ.x, LIQ.y, 40 + 4 * Math.sin(now / 200), [10, 7]);
+      if (aim) ringAt(aim.x, aim.y, 30, [8, 6]);
+    }
+    ctx.restore();
+  }
+  return { use, draw, touch: () => (settling = 3) };
+}
+
+/* ------------------------------------------------------------------ Juego */
+const params = new URLSearchParams(location.search);
+const app = $("app"), scene = $("scene");
+const view = createView();
+let brew = new Brew(Number(params.get("n")) || 64);
+view.use(brew);
+
+const effects = { retama: null, centella: null, bruma: null };
+const jars = { 1: 4, 2: 4, 3: 4 };
+const JAR_S = 6;
+const JAR_AT = { 1: [890, 25], 2: [420, 156], 3: [904, 144] };
+const OWNER = { 1: "centella", 2: "retama", 3: "bruma" };
+const found = new Map();
+let recipe = RECIPES[0];
+let shown = null;
+let awake = true, busy = false, level = 1;
+let held = null;            // { ink, sticky, from }
+let spoonAt = { x: 612, y: 158 }, spoonHeld = null, coast = null, churning = 0;
+let mouse = { x: 0, y: 0 };
+let lesson = params.has("sin-leccion") ? 9 : 0;
+const poured = { 1: 0, 2: 0, 3: 0 };
+let lastGesture = performance.now();
+let pours = [];
+let crew = null;
+
+function drawWitch(id) {
+  const w = WITCHES[id], fx = effects[id];
+  $(id).innerHTML = svg(1400, 320, cut(at(w.x, w.y, w.art(fx))));
+  if (id === "centella") $("hands").innerHTML = svg(1400, 320, (fx === "barba" ? `<g id="beard">${cut(at(w.x, w.y, beard()))}</g>` : "") + cut(at(w.x, w.y, centellaHands())));
+  $(id).classList.toggle("floats", fx === "flota");
+  if (id === "bruma") $("jar3").classList.toggle("floats", fx === "flota");
+}
+function setEffect(id, fx, seconds = 20) {
+  effects[id] = fx;
+  drawWitch(id);
+  clearTimeout(setEffect[id]);
+  if (fx) setEffect[id] = setTimeout(() => setEffect(id, null), seconds * 1000);
+}
+const jarLevels = {};
+function drawJars() {
+  for (const ink of [1, 2, 3]) {
+    const l = Math.floor(jars[ink]) / 4;
+    if (jarLevels[ink] === l) continue;
+    jarLevels[ink] = l;
+    $(`jar${ink}`).innerHTML = jar(ink, l);
+    $(`jar${ink}`).classList.toggle("empty", !l);
+  }
+}
+function drawRecipe() {
+  $("recipe").setAttribute("aria-label", `Receta: ${recipe.id}`);
+  $("recipe").innerHTML = svg(146, 258, cut(`
+    <path d="M56 180L40 262H54L70 190ZM92 180L108 262H94L78 190Z" fill="${I}"/><path d="M8 186H138V202H8Z" fill="${I}"/>${cuts([[16, 194, 60, 193, 1.800], [70, 195, 128, 194, 1.600]])}
+    ${shape("M14 10C50 4 100 4 132 10L136 188C100 182 50 182 10 188Z", P, 4)}
+    <path d="M136 188C132 176 130 170 118 168L120 183Z" fill="var(--paper-dark)" stroke="${I}" stroke-width="2.600" stroke-linejoin="round"/>
+    ${at(35, 16, flask(recipe.shares, 1, "want"), " scale(.92 .97)")}`));
+}
+let flaskKey = "";
+function drawFlask(force) {
+  const shares = brew.shares(), full = Math.min(1, brew.filled / 0.4), result = brew.filled >= ENOUGH ? judge(shares) : null;
+  const key = shares.map((s) => s.toFixed(2)).join() + full.toFixed(2);
+  if (key === flaskKey && !force) return;
+  flaskKey = key;
+  $("flask").innerHTML = svg(84, 170, cut(at(0, 8, flask(shares, full, "have"))));
+  app.classList.toggle("ready", !!result && !busy);
+  document.querySelectorAll(".stud").forEach((s, i) => s.classList.toggle("on", !!result && !busy && result.stars > i));
+}
+
+function small(r) {
+  const own = found.get(r.id);
+  return svg(32, 60, `${at(4, 2, `<path d="${FLASK}" fill="${own ? `url(#h${r.shares.indexOf(Math.max(...r.shares)) + 1})` : P}" stroke="${I}" stroke-width="7"/><rect x="30" y="4" width="24" height="14" fill="${I}"/>`, " scale(.29)")}
+    ${own ? [0, 1, 2].map((i) => star(6 + i * 10, 56, 4.800, `fill="${i < own ? "var(--red)" : "none"}" stroke="${I}" stroke-width="1.300"`)).join("") : `<text x="16" y="42" text-anchor="middle" font-size="16" font-weight="700" fill="${I}">?</text>`}`);
+}
+function drawSheet() {
+  const row = $("six");
+  if (!row.children.length) for (const r of RECIPES) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.addEventListener("click", () => {
+      gesture();
+      if (found.has(r.id)) { shown = r; drawPrint(); }
+      if (r.shares[2] + r.shares[4] + r.shares[5] > 0 && $("jar3").hidden) return say("bruma", "Esa lleva mi azul. Primero acaba la naranja.", 4);
+      recipe = r; drawRecipe(); drawSheet();
+    });
+    row.append(b);
+  }
+  RECIPES.forEach((r, i) => {
+    row.children[i].innerHTML = small(r);
+    row.children[i].setAttribute("aria-label", found.has(r.id) ? `${r.name}, poción ${r.id}` : `Poción ${r.id}, sin probar`);
+    row.children[i].setAttribute("aria-pressed", String(r === recipe));
+    row.children[i].title = found.has(r.id) ? r.name : `Sin probar: pon la receta ${r.id}`;
+  });
+}
+function drawPrint(fresh) {
+  const box = $("print");
+  if (!shown) {
+    box.innerHTML = svg(212, 126, `<rect x="2" y="2" width="208" height="122" fill="none" stroke="${I}" stroke-width="2.600" stroke-dasharray="9 6"/>`);
+    $("verse").innerHTML = "Aquí se imprime lo que le pase a quien beba.";
+    return;
+  }
+  const w = WITCHES[shown.who], big = shown.fx === "sapo" ? 0.72 : 0.78;
+  const sky = Array.from({ length: 15 }, (_, i) => [8, 12 + i * 8.5, 204, 12 + i * 8.5 + ((i * 7) % 3), 1.100]);
+  box.innerHTML = svg(212, 126, `<clipPath id="frame"><rect x="3" y="3" width="206" height="120"/></clipPath><g clip-path="url(#frame)"><rect width="212" height="126" fill="url(#h${shown.shares.indexOf(Math.max(...shown.shares)) + 1})" opacity=".34"/>${cuts(sky, I)}
+    ${cut(at(106, shown.who === "bruma" ? 82 : 80, w.art(shown.fx) + (shown.fx === "barba" ? beard(0.5) : ""), ` scale(${big})`))}</g><rect x="3" y="3" width="206" height="120" fill="none" stroke="${I}" stroke-width="5"/>`);
+  $("verse").innerHTML = shown.verse.join("<br>");
+  box.classList.remove("new");
+  if (fresh) { void box.offsetWidth; box.classList.add("new"); }
+}
+
+/** Una filacteria, como las de los grabados: sale de quien habla. */
+let sayKey = "", sayTimer = 0;
+function say(who, text, seconds = 0) {
+  const key = who + text;
+  if (key === sayKey) return;
+  sayKey = key;
+  clearTimeout(sayTimer);
+  const box = $("say");
+  box.hidden = !text;
+  if (!text) return;
+  box.textContent = text;
+  const [w, h] = [box.offsetWidth, box.offsetHeight], x = WITCHES[who].x;
+  const left = Math.max(12, Math.min(1388 - w, x - w * (who === "retama" ? 0.4 : 0.55))), tip = x - left;
+  const top = { retama: 12, centella: -52, bruma: -62 }[who];
+  Object.assign(box.style, { left: `${left}px`, top: `${top}px` });
+  box.insertAdjacentHTML("beforeend", svg(w, h, cut(
+    shape(`M4 8L-22 16L-10 ${h / 2 + 6}L-22 ${h + 6}L10 ${h - 2}ZM${w - 4} 8L${w + 22} 16L${w + 10} ${h / 2 + 6}L${w + 22} ${h + 6}L${w - 10} ${h - 2}Z`, "var(--paper-dark)", 3)
+    + shape(`M0 4Q${w / 2} -6 ${w} 4V${h - 2}Q${w / 2} ${h - 10} ${tip + 12} ${h - 5}L${tip} ${h + 14}L${tip - 10} ${h - 5}Q${w * 0.1} ${h - 6} 0 ${h - 2}Z`, P, 3.400))));
+  if (seconds) sayTimer = setTimeout(() => say("", ""), seconds * 1000);
+}
+
+/* Del ratón a la mesa y de la mesa al líquido */
+function place() {
+  const fit = Math.min(1, innerWidth / 1410), k = fit * (awake ? 1 : 0.62), sink = awake ? 0 : 62;
+  return { k, x: innerWidth / 2 - 700 * k, y: (sink - 320) * k };
+}
+function settle() {
+  const { k, x, y } = place();
+  scene.style.transform = `translate(${x}px, ${y}px) scale(${k})`;
+  app.classList.toggle("awake", awake);
+}
+const local = (e) => { const { k, x, y } = place(); return { x: (e.x - x) / k, y: (e.y - innerHeight - y) / k }; };
+const inPot = (p, by = 1) => ((p.x - LIQ.x) / LIQ.rx) ** 2 + ((p.y - LIQ.y) / LIQ.ry) ** 2 < by;
+const toCell = (p) => [brew.toCell((p.x - LIQ.x) / LIQ.rx), brew.toCell((p.y - LIQ.y) / LIQ.ry)];
+function clampPot(p) {
+  const [u, v] = [(p.x - LIQ.x) / LIQ.rx, (p.y - LIQ.y) / LIQ.ry], r = Math.hypot(u, v), m = 0.9;
+  return r <= m ? p : { x: LIQ.x + (u / r) * m * LIQ.rx, y: LIQ.y + (v / r) * m * LIQ.ry };
+}
+const gesture = () => { lastGesture = performance.now(); crew = null; };
+
+function spill(ink, p) {
+  if (busy) return false;
+  if (brew.filled > 0.97) { say("retama", "No cabe ni una gota. Embotéllalo.", 4); return false; }
+  const [x, y] = toCell(clampPot(p));
+  // Se abre poco a poco desde donde cae.
+  pours.push({ ink, x, y, left: brew.measure, each: Math.ceil(brew.measure / 16) });
+  poured[ink]++;
+  return true;
+}
+
+function hold(ink, e) {
+  held = { ink, sticky: false, from: { x: e.x, y: e.y } };
+  $("held").innerHTML = jar(ink, Math.floor(jars[ink]) / 4).replaceAll(`"j${ink}`, `"k${ink}`).replaceAll(`#j${ink}`, `#k${ink}`);
+  $("held").hidden = false;
+  $(`jar${ink}`).classList.add("away");
+  app.classList.add("holding");
+  carry();
+}
+function letGo() {
+  if (!held) return;
+  $(`jar${held.ink}`).classList.remove("away");
+  $("held").hidden = true;
+  app.classList.remove("holding");
+  held = null;
+}
+function carry() {
+  if (!held) return;
+  const p = local(mouse), over = inPot(p, 1.1);
+  $("held").style.transform = `translate(${p.x - 25 + (over ? 34 : 0)}px, ${p.y - (over ? 46 : 33)}px) rotate(${over ? -118 : 0}deg)`;
+}
+function drop() {
+  const p = local(mouse), { ink, sticky } = held;
+  if (!inPot(p, 1.1)) return letGo();
+  if (spill(ink, p)) jars[ink]--;
+  if (!sticky || jars[ink] < 1) letGo();
+  else { const h = held; hold(ink, h.from); held.sticky = true; }
+}
+for (const ink of [1, 2, 3]) {
+  const b = $(`jar${ink}`);
+  Object.assign(b.style, { left: `${JAR_AT[ink][0]}px`, top: `${JAR_AT[ink][1]}px` });
+  b.addEventListener("pointerdown", (e) => {
+    if (e.button || held || spoonHeld) return;
+    gesture();
+    if (jars[ink] < 1) return say(OWNER[ink], "Espera, que se me llena el frasco.", 3);
+    e.stopPropagation();
+    mouse = { x: e.clientX, y: e.clientY };
+    hold(ink, mouse);
+  });
+  b.addEventListener("click", (e) => { if (!e.detail && jars[ink] >= 1) { gesture(); if (spill(ink, LIQ)) jars[ink]--; } });
+}
+
+function moveSpoon(p) {
+  const to = clampPot(p), [x, y] = toCell(to), [px, py] = toCell(spoonAt);
+  if (!busy) brew.stir(x, y, x - px, y - py);
+  if (Math.hypot(x - px, y - py) > 0.2) { churning = 3; view.touch(); }
+  spoonAt = to;
+}
+/** Sigue sola un rato, en círculos. */
+function spinOn(seconds, speed) {
+  const [u, v] = [(spoonAt.x - LIQ.x) / LIQ.rx, (spoonAt.y - LIQ.y) / LIQ.ry];
+  coast = { left: seconds, all: seconds, a: Math.atan2(v, u), r: Math.max(0.3, Math.min(0.8, Math.hypot(u, v))), speed, t: 0 };
+}
+let spin = 0;
+$("mouth").addEventListener("pointerdown", (e) => {
+  if (e.button || held || busy) return;
+  gesture();
+  e.stopPropagation();
+  mouse = { x: e.clientX, y: e.clientY };
+  spoonHeld = { sticky: false, from: { ...mouse } };
+  coast = null;
+  spoonAt = clampPot(local(mouse));
+  app.classList.add("stirring");
+});
+function dropSpoon() {
+  spoonHeld = null;
+  app.classList.remove("stirring");
+  if (Math.abs(spin) > 0.6 && !calm) spinOn(2.4, Math.max(-5, Math.min(5, spin)));
+}
+
+addEventListener("pointermove", (e) => {
+  const before = local(mouse);
+  mouse = { x: e.clientX, y: e.clientY };
+  carry();
+  if (held || spoonHeld) lastGesture = performance.now();
+  if (spoonHeld) {
+    const p = local(mouse), a = (q) => Math.atan2((q.y - LIQ.y) / LIQ.ry, (q.x - LIQ.x) / LIQ.rx);
+    let turn = a(p) - a(before);
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn));
+    spin = spin * 0.85 + turn * 60 * 0.15;
+    moveSpoon(p);
+  }
+});
+const still = (from) => Math.hypot(mouse.x - from.x, mouse.y - from.y) < 8;
+addEventListener("pointerdown", (e) => {
+  if (held?.sticky) { e.stopPropagation(); e.preventDefault(); mouse = { x: e.clientX, y: e.clientY }; gesture(); drop(); }
+  else if (spoonHeld?.sticky) { e.stopPropagation(); e.preventDefault(); dropSpoon(); }
+}, true);
+addEventListener("pointerup", () => {
+  if (held && !held.sticky) still(held.from) ? (held.sticky = true) : drop();
+  else if (spoonHeld && !spoonHeld.sticky) still(spoonHeld.from) ? (spoonHeld.sticky = true) : dropSpoon();
+});
+addEventListener("keydown", (e) => { if (e.key === "Escape") { letGo(); if (spoonHeld) dropSpoon(); } });
+
+/* Embotellar y beber */
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+async function bottle() {
+  if (busy) return;
+  if (brew.filled < ENOUGH) return say("centella", brew.filled < 0.02 ? "¿Embotellar qué? Está vacío." : "Con eso no llena ni un dedal. Echa más.", 3.5);
+  busy = true;
+  coast = null;
+  if (spoonHeld) dropSpoon();
+  letGo();
+  const result = judge(brew.shares()), art = $("flask").innerHTML;
+  const who = result?.recipe.who ?? ["retama", "centella", "bruma"][Math.floor(rnd() * 3)];
+  app.classList.remove("ready");
+  document.querySelectorAll(".stud").forEach((s) => s.classList.remove("on"));
+  const start = performance.now();
+  while (level > 0) { level = Math.max(0, 1 - (performance.now() - start) / 700); await wait(16); }
+  // La botella vuela hasta quien se la bebe.
+  const flying = document.createElement("div");
+  flying.className = "flying";
+  flying.innerHTML = art.replaceAll("have", "fly");
+  $("flask").classList.add("away");
+  scene.append(flying);
+  const [mx, my] = WITCHES[who].mouth, tilt = who === "retama" ? 100 : who === "bruma" ? 100 : 100;
+  if (!calm) await flying.animate([
+    { transform: "translate(156px, 148px)" },
+    { transform: `translate(${(156 + mx) / 2 - 42}px, ${Math.min(-70, my - 190)}px) rotate(20deg) scale(.8)`, offset: 0.5 },
+    { transform: `translate(${mx - 74}px, ${my - 96}px) rotate(${tilt}deg) scale(.55)`, offset: 0.85 },
+    { transform: `translate(${mx - 74}px, ${my - 100}px) rotate(${tilt + 25}deg) scale(.55)` },
+  ], { duration: 1100, easing: "ease-in-out" }).finished;
+  flying.remove();
+  brew.cells.fill(0);
+  pours = [];
+  view.use(brew);
+  level = 1;
+  $("flask").classList.remove("away");
+  if (result) {
+    const { recipe: made, stars } = result;
+    const first = !found.has(made.id);
+    found.set(made.id, Math.max(stars, found.get(made.id) ?? 0));
+    setEffect(who, made.fx);
+    shown = made;
+    drawPrint(true);
+    if (first && made === recipe) recipe = RECIPES.find((r) => !found.has(r.id)) ?? recipe;
+    if (lesson < 4) { lesson = 4; $("jar3").hidden = false; }
+    if (found.size === 6 && first) setTimeout(() => say("retama", "Seis de seis. La luna ya puede crecer.", 7), 1500);
+  } else {
+    $(who).classList.remove("hop"); void $(who).offsetWidth; $(who).classList.add("hop");
+    say(who, ["¡Hip! Mejunje.", "Sabe a charco. ¡Hip!", "¡Hip! Esto no es nada."][Math.floor(rnd() * 3)], 3.5);
+  }
+  busy = false;
+  crew = null;
+  lastGesture = performance.now();
+  drawRecipe(); drawSheet(); drawFlask(true);
+}
+$("flask").addEventListener("click", () => { gesture(); bottle(); });
+
+/* Si nadie toca nada, trabajan ellas */
+const IDLE_MS = 20_000;
+function work(now) {
+  if (busy || held || spoonHeld || lesson < 5 || now - lastGesture < IDLE_MS) return;
+  if (!crew) crew = { todo: brew.filled > 0.02 ? [] : recipe.steps.flatMap((m, i) => Array(m).fill(i + 1)).sort(() => rnd() - 0.5), at: now, since: now, own: brew.filled <= 0.02 };
+  if (now < crew.at) return;
+  if (crew.todo.length) {
+    const ink = crew.todo.shift(), a = rnd() * 7;
+    $(OWNER[ink]).classList.remove("hop"); void $(OWNER[ink]).offsetWidth; $(OWNER[ink]).classList.add("hop");
+    spill(ink, { x: LIQ.x + 70 * Math.cos(a), y: LIQ.y + 18 * Math.sin(a) });
+    crew.at = now + 2200;
+  } else if ((brew.filled >= ENOUGH && judge(brew.shares()) && now - crew.since > 25_000) || now - crew.since > 240_000) bottle();
+  else { if (!coast && !calm) spinOn(5, 2.800); crew.at = now + 10_000; }
+}
+
+/* El primer minuto */
+function teach() {
+  const nudge = (id) => { for (const e of ["jar1", "jar2", "spoon", "flask"]) $(e).classList.toggle("nudge", e === id && !held && !spoonHeld); };
+  if (lesson > 4) return;
+  if (lesson === 4) {
+    nudge(null);
+    if (busy) return;
+    lesson = 5;
+    setTimeout(() => say("bruma", "Toma, mi azul. La receta es la botella del papel; la tuya, la de al lado.", 9), 2600);
+    return;
+  }
+  const good = brew.filled >= ENOUGH && judge(brew.shares());
+  if (busy) return nudge(null), say("", "");
+  if (!poured[1]) { nudge("jar1"); say("centella", "Coge mi frasco y échalo en el centro."); }
+  else if (!poured[2]) { nudge("jar2"); say("retama", "Ahora el mío, en el mismo sitio."); }
+  else if (poured[1] < 2 || poured[2] < 2) { nudge(poured[1] < 2 ? "jar1" : "jar2"); say("centella", "Otra vez, una de cada."); }
+  else if (!good) { nudge("spoon"); say("retama", "Mantén pulsado sobre el líquido y remueve."); }
+  else { nudge("flask"); say("bruma", "Ya vale: embotella. O sigue, y saldrá mejor."); }
+}
+
+/* El reloj */
+let lastFrame = performance.now(), toTick = 0, away = 0;
+function near() {
+  const p = local(mouse);
+  return awake ? p.x > 0 && p.x < 1400 && p.y > -10 : (inPot(p, 1.7) || p.y > 60) && p.x > 0 && p.x < 1400 && p.y > 40;
+}
+function frame(now) {
+  if (now - lastFrame < (awake ? 15 : 60)) return requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - lastFrame) / 1000);
+  lastFrame = now;
+  // Se abre despierta y no se duerme hasta la primera poción.
+  if (near() || held || spoonHeld || busy || lesson < 5) { away = now; if (!awake) { awake = true; settle(); } }
+  else if (awake && now - away > 1500) { awake = false; settle(); }
+
+  for (const p of pours) { p.left -= brew.pour(p.x, p.y, p.ink, Math.min(p.each, p.left)) || p.left; view.touch(); }
+  pours = pours.filter((p) => p.left > 0);
+  if (coast) {
+    coast.left -= dt; coast.t += dt;
+    coast.a += coast.speed * dt * Math.min(1, coast.left / coast.all + 0.25);
+    const r = coast.r * (0.75 + 0.35 * Math.sin(coast.t * 1.300));
+    moveSpoon({ x: LIQ.x + LIQ.rx * r * Math.cos(coast.a), y: LIQ.y + LIQ.ry * r * Math.sin(coast.a) });
+    if (coast.left <= 0) coast = null;
+  }
+  toTick += dt;
+  if (toTick >= 0.2) {
+    toTick %= 0.2;
+    if (!busy) { if (churning > 0) { churning--; brew.tick(0.4, 0.25); brew.churn(...toCell(spoonAt)); } else brew.tick(); view.touch(); drawFlask(); }
+    for (const ink of [1, 2, 3]) jars[ink] = Math.min(4, jars[ink] + 0.2 / JAR_S);
+    drawJars();
+    teach();
+    work(now);
+    const eye = held || spoonHeld || coast ? (coast ? spoonAt : local(mouse)) : null;
+    for (const id of ["centella", "bruma"]) {
+      const g = $(id).querySelector(".pupil"), w = WITCHES[id];
+      if (!g) continue;
+      const [dx, dy] = eye ? [eye.x - w.x, eye.y - w.y] : [0, 0], l = Math.hypot(dx, dy) || 1;
+      const to = eye ? `translate(${Math.round((dx / l) * 3.500)}px, ${Math.round((dy / l) * 3)}px)` : "";
+      if (g.style.transform !== to) g.style.transform = to;
+    }
+  }
+  const p = held && local(mouse);
+  view.draw(now, level, p && inPot(p, 1.1) ? clampPot(p) : null, lesson < 4 && (poured[1] < 2 || poured[2] < 2), !awake ? 160 : churning || held || pours.length || level < 1 ? 30 : 80);
+  $("spoon").style.transform = `translate(${spoonAt.x}px, ${spoonAt.y}px) rotate(${((spoonAt.x - LIQ.x) * 0.05).toFixed(1)}deg)`;
+  requestAnimationFrame(frame);
+}
+
+/* Mandos del boceto */
+function press(selector, on) { document.querySelectorAll(selector).forEach((b) => b.setAttribute("aria-pressed", String(on(b)))); }
+document.querySelectorAll("[data-n]").forEach((b) => b.addEventListener("click", () => { setGrid(Number(b.dataset.n)); }));
+function setGrid(n) { brew = new Brew(n); pours = []; view.use(brew); drawFlask(true); press("[data-n]", (b) => Number(b.dataset.n) === n); if (lesson < 4) poured[1] = poured[2] = 0; }
+document.querySelectorAll("[data-dark]").forEach((b) => b.addEventListener("click", () => dark(!!b.dataset.dark)));
+function dark(on) { document.body.classList.toggle("oscuro", on); press("[data-dark]", (b) => !!b.dataset.dark === on); }
+for (const r of RECIPES) {
+  const b = document.createElement("button");
+  b.textContent = { barba: "Barba", sapo: "Sapo", flota: "Flota", humo: "Humo", luz: "Bombilla", nieve: "Nieve" }[r.fx];
+  b.addEventListener("click", () => { setEffect(r.who, r.fx); shown = r; drawPrint(true); });
+  $("fx").append(b);
+}
+$("again").addEventListener("click", () => location.reload());
+
+$("pot").innerHTML = pot();
+$("spoon").innerHTML = spoon();
+$("paper").innerHTML = svg(240, 280, cut(shape("M4 6L58 3L120 6L180 2L236 5L238 90L234 180L238 300H2L6 170L2 80Z", P, 3.500)));
+for (const id of ["retama", "centella", "bruma"]) drawWitch(id);
+if (lesson > 4) $("jar3").hidden = false;
+drawJars(); drawRecipe(); drawSheet(); drawPrint(); drawFlask(true);
+press("[data-n]", (b) => Number(b.dataset.n) === brew.n);
+dark(params.get("fondo") === "oscuro");
+settle();
+addEventListener("resize", settle);
+requestAnimationFrame(frame);
+Object.assign(window, { boceto: { get brew() { return brew; }, judge, setEffect, found, moveSpoon, spill, bottle, get lesson() { return lesson; }, sleep: () => { lesson = 9; mouse = { x: 0, y: 0 }; } } });
+</script>
+</body>
+</html>

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tres brujas y un caldero</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="stage" role="img" aria-label="Tres brujas alrededor de un caldero, y su clientela"></canvas>
+      <!-- Lo mismo que se toca en el dibujo, para el teclado y los lectores de pantalla. -->
+      <div id="keys">
+        <button id="key-bowl-1" type="button"></button>
+        <button id="key-bowl-2" type="button"></button>
+        <button id="key-bowl-3" type="button"></button>
+        <button id="key-spoon" type="button">Remover</button>
+        <button id="key-bellows" type="button">Dar al fuelle</button>
+        <button id="key-rack" type="button">Embotellar y servir</button>
+        <button id="key-lena" type="button"></button>
+        <button id="key-despensa" type="button"></button>
+        <button id="key-amulet" type="button"></button>
+        <button id="key-moon" type="button">La luna</button>
+        <button id="key-cat" type="button">El gato</button>
+        <button id="key-book" type="button">Abrir el libro</button>
+        <button id="key-duck" type="button">Bajar la mesa</button>
+      </div>
+      <p id="tally" class="heard"></p>
+      <p id="say" class="heard" role="status"></p>
+      <div id="notes">
+        <button id="alert" class="slip note" type="button" hidden></button>
+        <button id="away" class="slip note" type="button" hidden></button>
+      </div>
+
+      <dialog id="choice" class="sheet" aria-labelledby="choice-title">
+        <button id="choice-close" class="cross" type="button" aria-label="Todavía no">×</button>
+        <h1 id="choice-title" tabindex="-1" autofocus></h1>
+        <p id="choice-text"></p>
+        <div id="choice-list"></div>
+      </dialog>
+
+      <dialog id="pliego" class="sheet" aria-labelledby="pliego-title">
+        <button id="pliego-close" class="cross" type="button" aria-label="Cerrar">×</button>
+        <h1 id="pliego-title" tabindex="-1" autofocus>Lo que les pasó por probarlo</h1>
+        <p id="seen"></p>
+        <p id="nights" hidden></p>
+        <div id="pages"></div>
+        <section id="keep" aria-labelledby="keep-title">
+          <label id="noisy"><input id="noise" type="checkbox" /> Sonido al tocar las cosas</label>
+          <h2 id="keep-title">Llevarte la partida <small>Copia este texto para seguir en otro equipo, o pega aquí el que tengas guardado.</small></h2>
+          <textarea id="save-text" rows="3" spellcheck="false" aria-label="Partida como texto"></textarea>
+          <p class="actions"><button id="export" class="slip" type="button">Copiar mi partida</button><button id="import" class="slip" type="button">Usar este texto</button><span id="save-message" role="status"></span></p>
+        </section>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

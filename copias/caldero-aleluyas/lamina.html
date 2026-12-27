@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+  <head><meta charset="utf-8" /><title>Lámina del caldero</title><link rel="stylesheet" href="/src/style.css" />
+  <style>html, body { overflow: auto; height: auto; background: #6d8791; } #lamina { display: grid; grid-template-columns: repeat(6, 212px); gap: 100px 14px; padding: 90px 16px; } svg { overflow: visible; }</style></head>
+  <body><div id="lamina"></div>
+  <script type="module">
+    import { DEFS, carved, put, svg } from "/src/pen.ts";
+    import { RECIPES } from "/src/recipes.ts";
+    import { WITCHES, beard, vignette } from "/src/witches.ts";
+    import { amulet, bolt, broom, cat, kettle } from "/src/art.ts";
+    import { AMULET_IDS } from "/src/balance.ts";
+    import { WITCH_IDS } from "/src/recipes.ts";
+    import { crown, whiskers } from "/src/witches.ts";
+    document.body.insertAdjacentHTML("afterbegin", DEFS);
+    // Con ?vi, las viñetas; sin nada, las figuras enteras. ?desde=12&hasta=24 enseña esas.
+    const ask = new URLSearchParams(location.search);
+    const [from, to] = [Number(ask.get("desde") ?? 0), Number(ask.get("hasta") ?? 24)];
+    document.getElementById("lamina").innerHTML = RECIPES.slice(from, to).map((r, i) => ask.has("vi")
+      ? vignette(r.who, r.effect, r.shares.indexOf(Math.max(...r.shares)) + 1, `v${i}`)
+      : svg(212, 250, carved(put(106, 60, WITCHES[r.who].art(r.effect, r.moon) + (r.effect === "barba" ? beard() : ""))))).join("");
+    // ?cosas: gato, amuletos, escobas, calderos y bigotes.
+    if (ask.has("cosas")) document.getElementById("lamina").innerHTML = cat() + AMULET_IDS.map((id) => amulet(id, true)).join("") + amulet("reloj", false)
+      + WITCH_IDS.map((id) => broom(put(124, 78, WITCHES[id].art(null, 5), " scale(.52)"))).join("") + ["#2b241d", "#f6ecd2", "#2f4a2c", "#1d2c44"].map((c) => kettle(c)).join("")
+      + WITCH_IDS.map((id) => svg(212, 250, carved(put(106, 110, WITCHES[id].art(null, 3) + whiskers(id, null) + crown(id))))).join("");
+  </script></body>
+</html>

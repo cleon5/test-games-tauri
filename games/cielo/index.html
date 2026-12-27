@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tu propio cielo</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="sky" role="img" aria-label="Los tejados y tu cielo"></canvas>
+    <div id="hit"></div>
+    <div id="ui">
+      <p id="hint" role="status"></p>
+      <div id="names" hidden></div>
+      <div id="signs" hidden></div>
+      <form id="naming" hidden>
+        <input id="name" maxlength="22" aria-label="Nombre de la constelación" placeholder="¿Qué ves?" autocomplete="off" spellcheck="false" />
+        <button>Listo</button>
+      </form>
+      <p id="status" hidden></p>
+      <div id="tags" hidden></div>
+      <div id="wish" hidden></div>
+      <section id="attic" aria-labelledby="attic-title" hidden>
+        <header>
+          <h2 id="attic-title">¿Qué cuenta como trabajo?</h2>
+          <button id="attic-close" type="button">Cerrar</button>
+        </header>
+        <p>Solo se guarda el nombre del programa, y nada sale de tu equipo.</p>
+        <p id="no-apps">Aquí saldrán los programas que uses durante un minuto.</p>
+        <ul id="apps"></ul>
+        <details id="save">
+          <summary>Mi partida</summary>
+          <textarea id="save-text" rows="3" spellcheck="false" aria-label="Partida como texto"></textarea>
+          <div><button id="export" type="button">Copiar mi cielo</button><button id="import" type="button">Usar este texto</button></div>
+          <p id="save-message" role="status"></p>
+        </details>
+      </section>
+    </div>
+    <div id="alert" role="alert" hidden>
+      <p id="alert-text"></p>
+      <button id="alert-close" type="button">Cerrar</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Telar de tu jornada</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="scene">
+        <div id="loom">
+          <div id="warp" data-hit></div>
+          <canvas id="cloth" role="img" aria-label="La tela de hoy"></canvas>
+          <div id="glints"></div>
+          <div id="feel" data-hit></div>
+          <div id="best" hidden></div>
+          <button id="sample" type="button" data-hit hidden></button>
+        </div>
+        <div id="table" hidden></div>
+        <div id="beams"></div>
+        <div id="carriage"></div>
+        <div id="rail" data-hit></div>
+        <button id="snip" type="button" data-hit aria-label="Cortar la tela que espera" hidden></button>
+        <div id="top">
+          <div id="rod"></div>
+          <div id="orders"></div>
+          <div id="note" class="paper" data-hit>
+            <strong id="length" title="Lo tejido hoy"></strong>
+            <span id="cash"></span>
+            <p id="say" role="status"></p>
+          </div>
+          <div id="choices"></div>
+          <div id="acts" hidden></div>
+          <button id="pile" type="button" data-hit></button>
+          <button id="diary" class="label paper" type="button" data-hit>Muestrario</button>
+        </div>
+        <div id="hang"></div>
+        <div id="loupe" hidden></div>
+      </div>
+      <div id="alert" class="paper" role="alert" data-hit hidden>
+        <p id="alert-text"></p>
+        <button id="alert-close" type="button">Cerrar</button>
+      </div>
+    </main>
+    <dialog id="sampler" class="paper sheet" aria-labelledby="sampler-title" data-hit>
+      <header>
+        <h2 id="sampler-title">Muestrario</h2>
+        <div role="tablist" aria-label="Muestrario">
+          <button id="tab-telas" type="button" role="tab" aria-controls="panel-telas">Telas</button>
+          <button id="tab-partida" type="button" role="tab" aria-controls="panel-partida">Partida</button>
+        </div>
+        <button id="sampler-close" type="button" class="link" aria-label="Cerrar el muestrario">Cerrar</button>
+      </header>
+      <section id="panel-telas" role="tabpanel" aria-labelledby="tab-telas">
+        <nav aria-label="Semanas">
+          <button id="older" type="button">Anterior</button>
+          <strong id="week" role="status"></strong>
+          <button id="newer" type="button">Siguiente</button>
+        </nav>
+        <div id="days" tabindex="0"></div>
+      </section>
+      <section id="panel-partida" role="tabpanel" aria-labelledby="tab-partida" hidden>
+        <p>Copia este texto para guardar tu partida en otro sitio, o pega aquí una que tengas guardada.</p>
+        <textarea id="save-text" rows="6" spellcheck="false" aria-label="Partida como texto"></textarea>
+        <p><button id="export" class="do" type="button">Copiar mi partida</button><button id="import" class="do" type="button">Usar este texto</button></p>
+        <p id="save-message" role="status"></p>
+      </section>
+    </dialog>
+    <dialog id="workshop" class="paper sheet" aria-labelledby="workshop-title" data-hit>
+      <header>
+        <h2 id="workshop-title">Taller</h2>
+        <strong id="workshop-cash"></strong>
+        <p id="workshop-say" role="status"></p>
+        <button id="workshop-close" type="button" class="link" aria-label="Cerrar el taller">Cerrar</button>
+      </header>
+      <div id="goods" tabindex="-1">
+        <h3>Dibujos</h3>
+        <div id="drafts"></div>
+        <h3>Hilos</h3>
+        <div id="dyes"></div>
+        <h3>Telar y tablón</h3>
+        <div id="upgrades"></div>
+      </div>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

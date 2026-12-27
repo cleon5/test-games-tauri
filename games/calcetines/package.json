@@ -1,0 +1,26 @@
+{
+  "name": "calcetines",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "app": "tauri dev",
+    "app:build": "tauri build --no-bundle",
+    "dev": "vite",
+    "build": "tsc -p . && vite build",
+    "test": "vitest run",
+    "check": "tsc -p .",
+    "simular": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/simular.ts",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@testgames/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cartógrafo a ciegas</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="strip" aria-hidden="true"></canvas>
+      <div id="things">
+        <button id="open-atlas" type="button">Atlas</button>
+        <button id="open-yard" type="button">Astillero</button>
+        <button id="open-board" type="button">Encargos</button>
+        <button id="open-lens" type="button">Catalejo</button>
+        <button id="fold" type="button">Recoger</button>
+      </div>
+      <section id="purse" aria-label="Lo que tienes"></section>
+      <section id="fleet" aria-label="Barcos"></section>
+      <p id="hint" class="paper" role="status" hidden></p>
+      <div id="card" role="tooltip" hidden><strong id="card-title"></strong><span id="card-text"></span></div>
+      <section id="scrap" class="paper" aria-label="Mapa del tesoro" hidden></section>
+      <section id="sheet" class="paper" hidden></section>
+      <div id="papers">
+        <div id="alert" class="paper slip" role="alert" hidden>
+          <p id="alert-text"></p>
+          <button id="alert-close" class="cross" type="button" aria-label="Cerrar el aviso">×</button>
+        </div>
+        <div id="away" class="paper slip" role="status" hidden>
+          <p id="away-text"></p>
+          <button id="away-close" class="cross" type="button" aria-label="Cerrar el resumen">×</button>
+        </div>
+      </div>
+      <dialog id="yard" class="paper" aria-labelledby="yard-title"></dialog>
+      <dialog id="board" class="paper" aria-labelledby="board-title"></dialog>
+      <dialog id="atlas" class="paper" aria-label="Atlas"></dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

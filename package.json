@@ -1,0 +1,23 @@
+{
+  "name": "testgames",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "monos": "pnpm --filter monos app",
+    "gotas": "pnpm --filter gotas app",
+    "lampara": "pnpm --filter lampara app",
+    "universo": "pnpm --filter universo app",
+    "bonsai": "pnpm --filter bonsai app",
+    "taza": "pnpm --filter taza app",
+    "cartografo": "pnpm --filter cartografo app",
+    "pajaros": "pnpm --filter pajaros app",
+    "calcetines": "pnpm --filter calcetines app",
+    "caldero": "pnpm --filter caldero app",
+    "telar": "pnpm --filter telar app",
+    "barra": "pnpm --filter barra app",
+    "cielo": "pnpm --filter cielo app",
+    "test": "pnpm -r test",
+    "check": "pnpm -r check"
+  }
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto: el caldero de plastilina</title>
+<style>
+  @font-face { font-family: Rotulo; font-weight: 100 900; src: url(__FUENTE__); }
+  * { box-sizing: border-box; } html { touch-action: none; } html, body { height: 100%; margin: 0; overflow: hidden; } body { background: #6d8791; font: 15px/1.6 "Segoe UI", sans-serif; color: #222; }
+  .win { position: absolute; background: #fff; box-shadow: 0 10px 34px #0005; overflow: hidden; } .win header { background: #e9edf0; padding: 7px 12px; font-size: 13px; color: #445; } .win div { padding: 16px 26px; outline: 0; max-width: 70ch; }
+  #doc { left: 4%; top: 5%; width: 50%; bottom: 0; } #cod { right: 4%; top: 17%; width: 38%; bottom: 0; background: #1e2430; } #cod div { white-space: pre; font: 14px/1.7 Consolas, monospace; color: #c9d4e5; }
+  #scene { position: fixed; left: 0; bottom: 0; touch-action: none; } #filtros { position: absolute; width: 0; height: 0; }
+  #mandos { position: fixed; right: 14px; top: 12px; z-index: 9; width: 290px; background: #fff; border: 1px solid #99a; padding: 8px 12px 10px; font-size: 13px; line-height: 1.45; } #mandos summary { cursor: pointer; font-weight: 600; } #mandos p { margin: 7px 0 5px; }
+  #mandos button { font: inherit; border: 1px solid #889; padding: 1px 8px 2px; margin: 0 3px 4px 0; background: #f4f5f7; cursor: pointer; } #mandos button[aria-pressed="true"] { background: #234; color: #fff; }
+</style>
+</head>
+<body>
+<section class="win" id="doc"><header>informe.txt</header><div contenteditable spellcheck="false">Esto hace de escritorio. Escribe aquí y el caldero se encoge solo a los seis segundos.</div></section>
+<section class="win" id="cod"><header>otra ventana</header><div>function total(lista) {
+  return lista.reduce((a, b) => a + b, 0);
+}</div></section>
+<svg id="filtros"></svg><canvas id="scene"></canvas>
+<details id="mandos" open><summary>Boceto del caldero de plastilina</summary>
+  <p>Todo se agarra, se tira o se aplasta. Reacciones vistas: <b id="vistas">0 de 56</b>.</p>
+  <button id="ruido" aria-pressed="true">Sonido</button><button id="fijo" aria-pressed="false">Siempre grande</button>
+</details>
+<script>__CODIGO__</script>
+</body>
+</html>

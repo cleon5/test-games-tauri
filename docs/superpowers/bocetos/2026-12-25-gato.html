@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto: el gato de la estantería</title>
+<style>
+  :root { --ink: #16181d; --hueso: #edf2ef; --petroleo: #1d5a68; --mostaza: #e6aa1e; --tomate: #d63c2c; --type: Corbel, "Trebuchet MS", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: #7f8f96; font: 15px/1.5 "Segoe UI", sans-serif; color: #222; }
+  body.oscuro { background: #101418; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  /* Lo que haría de escritorio */
+  .win { position: absolute; background: #fff; box-shadow: 0 10px 34px #0005; display: flex; flex-direction: column; overflow: hidden; }
+  .win header { background: #e9edf0; padding: 7px 12px; font-size: 13px; color: #445; }
+  .win div { padding: 16px 26px; flex: 1; outline: 0; overflow: auto; }
+  #doc { left: 4%; top: 5%; width: 50%; bottom: 0; } #cod { right: 4%; top: 17%; width: 38%; bottom: 0; }
+  #cod div { white-space: pre; font: 14px/1.7 Consolas, monospace; background: #1e2430; color: #c9d4e5; }
+  .oscuro .win, .oscuro .win header { background: #1d232b; color: #b9c4d0; }
+
+  #mandos { position: fixed; right: 14px; top: 12px; z-index: 9; width: 292px; background: #fff; border: 1px solid #99a; padding: 8px 12px 10px; font-size: 13.5px; }
+  #mandos summary { cursor: pointer; font-weight: 600; }
+  #mandos p { margin: 7px 0 3px; }
+  #mandos button { border: 1px solid #889; padding: 1px 8px 2px; margin: 0 3px 4px 0; background: #f4f5f7; cursor: pointer; }
+  #mandos button[aria-pressed="true"] { background: #234; color: #fff; }
+
+  /* La franja. El dibujo no recibe el ratón: solo estos botones, que siguen a cada cosa. */
+  #lienzo { position: fixed; left: 0; bottom: 0; pointer-events: none; z-index: 2; }
+  #mundo { position: fixed; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 3; font-family: var(--type); user-select: none; }
+  #mundo button { position: absolute; border-radius: 10px; touch-action: none; }
+  #mundo button:focus { outline: none; }
+  #mundo button:focus-visible { outline: 3px solid #1a6cd4; outline-offset: 2px; }
+  .cosa, #gato { cursor: pointer; } .caja, #puntero { cursor: grab; } .caja[aria-disabled="true"] { cursor: default; }
+  #tapa { position: fixed; inset: 0; z-index: 4; cursor: grabbing; touch-action: none; } #tapa.luz { cursor: none; }
+
+  .papel { position: absolute; background: var(--hueso); color: var(--ink); border: 2px solid var(--ink); font: 700 16.5px/20px var(--type); }
+  #nota { left: 4px; bottom: 128px; width: 208px; padding: 11px 12px 11px; transform: rotate(-1.6deg); }
+  #nota::before { content: ""; position: absolute; left: 50%; top: -11px; width: 52px; height: 18px; margin-left: -26px; background: #9fcbb8cc; transform: rotate(2deg); }
+  #rotulo { padding: 5px 10px 7px; width: max-content; max-width: 230px; pointer-events: none; z-index: 5; }
+  #rotulo span { font-weight: 400; display: block; }
+</style>
+</head>
+<body>
+<article class="win" id="doc"><header>Informe trimestral</header><div contenteditable="true" spellcheck="false"><h2>Informe trimestral</h2><p>Esto hace de tu ventana de trabajo. Escribe aquí y haz clic donde quieras: donde no hay dibujo, el clic llega a esta ventana.</p><p>Las ventas subieron un cuatro por ciento respecto al trimestre anterior, sobre todo en vajilla. El departamento de reposición pide más jarrones y no explica por qué.</p></div></article>
+<article class="win" id="cod"><header>index.ts</header><div>import { abrir } from "./puerta";
+
+export function saludar(nombre: string) {
+  if (!nombre) return "hola";
+  return `hola, ${nombre}`;
+}
+
+abrir();</div></article>
+
+<canvas id="lienzo" aria-hidden="true"></canvas>
+<main id="mundo">
+  <button id="gato" type="button" aria-label="Acariciar al gato"></button>
+  <button id="puntero" type="button" aria-label="Láser. Pulsa para encenderlo y muévelo con el ratón o las flechas"></button>
+  <div id="nota" class="papel" role="status" hidden></div>
+  <div id="rotulo" class="papel" hidden></div>
+</main>
+<div id="tapa" hidden></div>
+
+<details id="mandos" open><summary>Mandos del boceto</summary>
+  <p>Carácter del gato</p>
+  <button data-cat="perezoso">Perezoso</button><button data-cat="travieso">Travieso</button><button data-cat="cazador">Cazador</button>
+  <p>Para probar deprisa</p>
+  <button id="rico">Dame 1.000 monedas</button><button id="maduro">Dorar todo</button>
+  <p>Al apartar el ratón</p>
+  <button data-size="1">Se encoge</button><button data-size="">Se queda grande</button>
+  <p>Sonido y escritorio</p>
+  <button id="sonido">Sonido</button><button data-dark="">Claro</button><button data-dark="1">Oscuro</button><button id="again">Empezar de cero</button>
+</details>
+
+<script>
+"use strict";
+/* ================================================================== Reglas
+   Sin dibujo ni navegador: el simulador extrae este trozo tal cual. */
+//#region reglas
+/** `low` y `high`: cuántas veces su precio paga recién puesto y al dorarse. `time`: segundos en dorarse. */
+const ITEMS = {
+  copa:   { name: "Copa",        price: 5,    low: 0.6, high: 2.2, time: 14,  h: 64, rule: "Se dora enseguida. Buen señuelo." },
+  taza:   { name: "Taza",        price: 20,   low: 0.5, high: 2.6, time: 30,  h: 40, rule: "Sin sorpresas." },
+  cactus: { name: "Cactus",      price: 75,   low: 0.5, high: 2.8, time: 45,  h: 78, rule: "Pincha: el gato tarda el doble.", prickly: true },
+  libro:  { name: "Libro gordo", price: 260,  low: 0.5, high: 3,   time: 70,  h: 64, rule: "Al caer tiembla todo y arrima a sus vecinos al borde.", heavy: true },
+  reloj:  { name: "Despertador", price: 900,  low: 0.5, high: 3.2, time: 100, h: 62, rule: "Al caer suena y asusta al gato un rato.", alarm: true },
+  jarron: { name: "Jarrón",      price: 3200, low: 0.4, high: 4,   time: 160, h: 88, rule: "El que más paga. Y él lo sabe." },
+};
+const IDS = Object.keys(ITEMS);
+const BOARD = { x0: 268, x1: 842, y: -176 };
+const SLOTS = 6, REACH = 50;
+const slotX = (i) => 325 + i * 92;
+const LIGHT = { max: 5, refill: 28 };
+/** Cuánto descansa cada carácter entre trastadas. */
+const MOODS = { perezoso: 1.7, travieso: 1, cazador: 0.55 };
+const STALK = ["walk", "stare", "you", "lift", "hold", "tap", "glare", "ouch"];
+
+const ripe = (o) => Math.min(1, o.age / ITEMS[o.id].time);
+const pay = (o) => { const k = ITEMS[o.id]; return Math.max(1, Math.round(k.price * (k.low + (k.high - k.low) * ripe(o)))); };
+const between = (r, a, b) => a + (b - a) * r();
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+let uid = 0;
+/** `depth`: empujones que aguanta antes del último. 0 al borde, 1 en medio, 2 al fondo. */
+const thing = (id, depth) => ({ id, depth, age: 0, uid: ++uid, pricked: false });
+
+function newGame(mood = "travieso") {
+  const g = {
+    time: 0, money: 10, mood, shelf: Array(SLOTS).fill(null), chain: 0, chainUntil: -1, quakes: [], alarm: 0,
+    laser: { on: false, x: 0, y: 0, power: LIGHT.max, held: 0 },
+    cat: { state: "rest", t: 4, at: 0, x: 560, side: 1, slot: -1, target: 0, stubborn: 0, teased: 0, revenge: false, near: 0, low: false, leapt: false, fx: 0, purr: 0 },
+    stats: { bought: 0, falls: 0, earned: 0, laser: 0, hits: 0, shoves: 0, best: 0, golden: 0, chains: 0, revenges: 0 },
+  };
+  g.shelf[1] = thing("copa", 0);
+  g.shelf[4] = thing("taza", 2);
+  return g;
+}
+
+function go(c, state, t = 0) { c.state = state; c.t = t; c.at = 0; }
+function rest(g, r, a = 6, b = 11) { go(g.cat, "rest", between(r, a, b) * MOODS[g.mood]); }
+
+function buy(g, id, slot, depth) {
+  if (g.money < ITEMS[id].price || slot < 0 || slot >= SLOTS || g.shelf[slot]) return false;
+  g.money -= ITEMS[id].price;
+  g.shelf[slot] = thing(id, depth);
+  g.stats.bought++;
+  if (g.cat.state === "sleep") go(g.cat, "rest", 3);
+  return true;
+}
+
+/** Tu mano: devuelve la cosa un paso hacia dentro. Pierde valor y el gato se pica. */
+function shove(g, i) {
+  const o = g.shelf[i], c = g.cat;
+  if (!o || o.depth >= 2) return false;
+  o.depth++;
+  o.age = Math.min(o.age, ITEMS[o.id].time) * 0.85;
+  g.stats.shoves++;
+  if (c.slot === i && STALK.includes(c.state) && c.state !== "walk") { c.stubborn = Math.min(4, c.stubborn + 1); go(c, "glare", 0.8); }
+  return true;
+}
+
+function pet(g) {
+  const c = g.cat;
+  if (c.state !== "rest" && c.state !== "sleep") return false;
+  if (c.state === "rest" && g.time > (c.petted ?? -99) + 12) { c.t += 2.5; c.petted = g.time; }
+  return true;
+}
+
+function drop(g, i, by, ev) {
+  const o = g.shelf[i];
+  g.shelf[i] = null;
+  g.chain = g.time < g.chainUntil ? g.chain + 1 : 1;
+  g.chainUntil = g.time + 1.2;
+  const times = 1 + (g.chain - 1) / 2, won = Math.round(pay(o) * times);
+  g.money += won;
+  g.stats.falls++; g.stats.earned += won; g.stats.best = Math.max(g.stats.best, won);
+  if (ripe(o) >= 1) g.stats.golden++;
+  if (g.chain === 2) g.stats.chains++;
+  if (by === "leap") g.stats.hits++;
+  if (ITEMS[o.id].heavy) g.quakes.push({ t: 0.5, slot: i });
+  if (ITEMS[o.id].alarm) g.alarm = 0.5;
+  ev.push({ type: "fall", slot: i, item: o, won, times, by });
+}
+
+function push(g, i, by, ev) {
+  const o = g.shelf[i];
+  if (--o.depth < 0) drop(g, i, by, ev);
+  else ev.push({ type: "tap", slot: i });
+}
+
+function pick(g, r) {
+  const list = g.shelf.map((o, i) => o && { i, pay: pay(o), w: (1 + Math.log10(pay(o))) * [3, 1.4, 1][o.depth] }).filter(Boolean);
+  if (g.cat.revenge) return list.sort((a, b) => b.pay - a.pay)[0].i;
+  let n = r() * list.reduce((s, o) => s + o.w, 0);
+  for (const o of list) if ((n -= o.w) <= 0) return o.i;
+  return list[0].i;
+}
+
+function stalk(g, r) {
+  const c = g.cat;
+  if (!g.shelf.some(Boolean)) { c.revenge = false; return go(c, "sleep"); }
+  c.slot = pick(g, r);
+  c.stubborn = 0;
+  const x = slotX(c.slot), left = x - 62, right = x + 62;
+  c.target = left < 300 ? right : right > 812 ? left : Math.abs(left - c.x) < Math.abs(right - c.x) ? left : right;
+  c.side = c.target < x ? 1 : -1;
+  go(c, "walk");
+}
+
+function tease(g, ev) {
+  const c = g.cat;
+  if (++c.teased < 3 || !g.shelf.some(Boolean)) return;
+  c.teased = 0; c.revenge = true; g.stats.revenges++;
+  ev.push({ type: "revenge" });
+}
+
+const inReach = (l) => l.x > BOARD.x0 - 90 && l.x < BOARD.x1 + 90 && l.y > -420;
+/** Se agacha al lado del punto, no encima: así se le ve la cara. */
+const besideDot = (c, l) => clamp(l.x + (c.x <= l.x ? -52 : 52), 296, 816);
+const onShelf = (l) => l.y < BOARD.y + 12 && l.y > BOARD.y - 120;
+
+function step(g, dt, r = Math.random) {
+  const ev = [], c = g.cat, l = g.laser;
+  g.time += dt;
+  for (const o of g.shelf) if (o) o.age += dt;
+
+  if (l.on) {
+    l.power -= dt; l.held += dt; g.stats.laser += dt;
+    if (l.power <= 0) { l.power = 0; l.on = false; ev.push({ type: "flat" }); }
+  } else { l.held = 0; l.power = Math.min(LIGHT.max, l.power + (dt * LIGHT.max) / LIGHT.refill); }
+
+  for (const q of g.quakes) if ((q.t -= dt) <= 0) {
+    ev.push({ type: "quake" });
+    for (const i of [q.slot - 1, q.slot + 1]) if (g.shelf[i]) push(g, i, "quake", ev);
+  }
+  g.quakes = g.quakes.filter((q) => q.t > 0);
+  if (g.alarm > 0 && (g.alarm -= dt) <= 0) { ev.push({ type: "ring" }); c.revenge = false; go(c, "startle", 2.6); }
+
+  if (l.on && l.held > (c.state === "sleep" ? 0.9 : 0.22) && inReach(l) && !c.revenge && !["leap", "check", "startle", "chase"].includes(c.state)) {
+    c.near = 0; c.leapt = false; c.stubborn = 0; go(c, "chase");
+  }
+
+  c.at += dt; c.t -= dt;
+  if (STALK.includes(c.state) && !g.shelf[c.slot]) { c.revenge = false; rest(g, r, 1.5, 3); return ev; }
+  const move = (to, v) => { const d = to - c.x; c.x += clamp(d, -v * dt, v * dt); if (Math.abs(d) > 3) c.side = Math.sign(d); return Math.abs(d) <= v * dt; };
+  const quick = (1 + 0.35 * c.stubborn) * (c.revenge ? 1.6 : 1);
+  const done = c.t <= 0;
+
+  switch (c.state) {
+    case "rest": if (done) stalk(g, r); break;
+    case "walk":
+      if (move(c.target, c.revenge ? 270 : 135)) { c.side = c.target < slotX(c.slot) ? 1 : -1; go(c, "stare", 0.9 / quick); }
+      break;
+    case "stare": if (done) go(c, "you", 1 / quick); break;
+    case "you": case "glare": if (done) go(c, "lift", 0.5 / quick); break;
+    case "lift": if (done) go(c, "hold", between(r, 0.35, 1.3) / quick); break;
+    case "hold": if (done) go(c, "tap", 0.3); break;
+    case "tap":
+      if (!done) break;
+      if (ITEMS[g.shelf[c.slot].id].prickly && !g.shelf[c.slot].pricked) {
+        g.shelf[c.slot].pricked = true; ev.push({ type: "ouch" }); go(c, "ouch", 1.3); break;
+      }
+      g.shelf[c.slot].pricked = false;
+      push(g, c.slot, "paw", ev);
+      if (g.shelf[c.slot]) go(c, "you", 0.7 / quick);
+      else { c.revenge = false; c.teased = 0; go(c, "gloat", 1.5); }
+      break;
+    case "ouch": if (done) go(c, "you", 0.8 / quick); break;
+    case "gloat": if (done) go(c, "groom", 2.4); break;
+    case "groom": case "startle": if (done) rest(g, r); break;
+    case "chase":
+      if (!l.on || !inReach(l)) { if (c.at > 0.7 && !c.leapt) tease(g, ev); go(c, "lost", 1.3); break; }
+      c.low = !onShelf(l);
+      move(besideDot(c, l), 400);
+      if (Math.abs(l.x - c.x) > 8) c.side = Math.sign(l.x - c.x);
+      c.near = Math.abs(besideDot(c, l) - c.x) < 26 ? c.near + dt : Math.max(0, c.near - 2 * dt);
+      if (!c.low && c.near > 0.5) { c.fx = l.x; c.leapt = true; go(c, "leap", 0.3); ev.push({ type: "leap" }); }
+      break;
+    case "leap": {
+      c.x += clamp(clamp(c.fx, 296, 816) - c.x, -260 * dt, 260 * dt);
+      if (!done) break;
+      const hit = g.shelf.map((o, i) => (o && Math.abs(slotX(i) - c.fx) < REACH ? i : -1)).filter((i) => i >= 0);
+      for (const i of hit) drop(g, i, "leap", ev);
+      if (hit.length) c.teased = 0; else { ev.push({ type: "miss" }); tease(g, ev); }
+      go(c, "check", 1.1);
+      break;
+    }
+    case "check": case "lost": if (done) { if (c.revenge) stalk(g, r); else rest(g, r, 3, 6); } break;
+    case "sleep":
+      if (g.shelf.some(Boolean)) { go(c, "rest", 2); break; }
+      if ((c.purr += dt) >= 2) { c.purr = 0; g.money++; ev.push({ type: "purr" }); }
+      break;
+  }
+  return ev;
+}
+//#endregion
+
+/* ================================================================== Dibujo */
+const $ = (id) => document.getElementById(id);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const INK = "#16181d", HUESO = "#edf2ef", PETROLEO = "#1d5a68", NOCHE = "#123f4a", CELADON = "#9fcbb8", MOSTAZA = "#e6aa1e",
+  TOMATE = "#d63c2c", ROSA = "#f1a5b0", KRAFT = "#c4935c", AZUL = "#2a49a5", VERDE = "#3e7f55", PIZARRA = "#535c6e";
+const FONT = 'Corbel, "Trebuchet MS", sans-serif';
+const P = (d) => new Path2D(d);
+const num = (n) => n.toLocaleString("es", { useGrouping: "always", maximumFractionDigits: 1 });
+
+const ctx = $("lienzo").getContext("2d");
+const fill = (c, p, color) => { c.fillStyle = color; c.fill(typeof p === "string" ? P(p) : p); };
+const line = (c, p, w, color) => { c.strokeStyle = color; c.lineWidth = w; c.stroke(typeof p === "string" ? P(p) : p); };
+const oval = (c, x, y, rx, ry, color, a = 0) => { c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), a, 0, 7); c.fillStyle = color; c.fill(); };
+/** Contorno: un borde claro para ventanas oscuras y, encima, tinta que pesa más abajo a la derecha. */
+function outline(c, p, w = 4.6) {
+  line(c, p, w + 5, HUESO);
+  line(c, p, w, INK);
+  c.save(); c.translate(0.9, 1.1); line(c, p, w - 0.6, INK); c.restore();
+  fill(c, p, INK);
+}
+function text(c, s, x, y, size, color = INK, halo = 0, weight = 700) {
+  c.font = `${weight} ${size}px ${FONT}`; c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+  if (halo) { c.strokeStyle = HUESO; c.lineWidth = halo; c.strokeText(s, x, y); }
+  c.fillStyle = color; c.fillText(s, x, y);
+}
+
+/* ---- Las seis cosas. Origen en el centro de la base. */
+const SIL = {
+  copa: P("M-17-64C-20-40-14-29-3-27L-3-7C-10-7-16-5-16 0L16 0C16-5 10-7 3-7L3-27C14-29 20-40 17-64Z"),
+  taza: P("M-20-40L20-40L20-34C38-38 36-9 13-11C11-8 9-6 7-5L27-5C23 2 12 2 0 2C-12 2-23 2-27-5L-7-5C-16-10-20-22-20-40ZM19-28C18-23 17-20 16-17C27-16 27-29 19-28Z"),
+  cactus: P("M-22-37L-14-37C-19-62-11-78 0-78C10-78 17-66 15-55C20-55 20-60 20-66C20-73 29-73 29-66C30-52 25-46 14-46L14-37L22-37L22-28L18-28L14 0L-14 0L-18-28L-22-28Z"),
+  libro: P("M-24-61L-15-64L23-64L23 0L-15 0L-24-3Z"),
+  reloj: P("M-18-9L-22 0L-15 0L-11-5C-4-2 4-2 11-5L15 0L22 0L18-9C27-19 27-36 17-46C26-50 24-62 14-60C8-59 5-55 5-51L3-51L3-57L-3-57L-3-51L-5-51C-5-55-8-59-14-60C-24-62-26-50-17-46C-27-36-27-19-18-9Z"),
+  jarron: P("M-12-88L12-88L9-76C8-69 9-66 15-62C34-49 33-22 13-5L14 0L-14 0L-13-5C-33-22-34-49-15-62C-9-66-8-69-9-76Z"),
+};
+function cactusPlant(c) {
+  const p = P("M-14-34C-20-62-11-78 0-78C10-78 17-66 15-55C20-55 20-60 20-66C20-73 29-73 29-66C30-52 25-46 14-46L13-34Z");
+  outline(c, p); fill(c, p, VERDE);
+  line(c, "M-6-70C-9-60-8-48-7-38M4-73C6-62 6-50 5-38", 2, "#2b5e3e");
+  line(c, "M-12-62l-4-2M-14-50l-5 0M-2-66l0-5M-1-54l0-5M0-44l0-5M10-64l4-3M10-52l0-5M25-60l4-1M-8-58l-2-4", 1.7, HUESO);
+  for (let i = 0; i < 5; i++) oval(c, 5 * Math.cos(i * 1.257), -79 + 4 * Math.sin(i * 1.257), 4.2, 3.6, ROSA);
+  oval(c, 0, -79, 2.4, 2.2, MOSTAZA);
+}
+const ART = {
+  copa(c) {
+    fill(c, SIL.copa, "#d3e8e5");
+    fill(c, "M-17.500-51C-16-36-11-30 0-29C11-30 16-36 17.500-51Z", "#99203c");
+    oval(c, 0, -51, 17.3, 3.2, "#c2405c");
+    line(c, "M-11-60C-12-50-11-43-8-38M-9-3L6-3", 2.4, "#fff");
+  },
+  taza(c) {
+    fill(c, "M-20-40L20-40C20-20 16-8 6-4L-6-4C-16-8-20-20-20-40Z", ROSA);
+    line(c, "M20-30C33-34 32-12 14-14", 4.6, ROSA);
+    fill(c, "M-26-4.500L26-4.500C22 1 12 1 0 1C-12 1-22 1-26-4.500Z", MOSTAZA);
+    line(c, "M-19-36.500L19-36.500", 4, MOSTAZA);
+    for (const [x, y] of [[-12, -26], [0, -23], [12, -26], [-6, -14], [6, -14]]) oval(c, x, y, 2.9, 2.9, TOMATE);
+    line(c, "M-15-31C-15-24-13-18-11-14", 2, "#fbd9de");
+  },
+  cactus(c) {
+    cactusPlant(c);
+    const pot = P("M-22-37L22-37L22-28L18-28L14 0L-14 0L-18-28L-22-28Z");
+    line(c, pot, 4.6, INK); fill(c, pot, "#e8c9a0");
+    fill(c, "M-22-37L22-37L22-29L-22-29Z", "#f3dcba");
+    line(c, "M-16-15L-10-21L-4-15L2-21L8-15L15-22", 3, PETROLEO);
+  },
+  libro(c) {
+    fill(c, SIL.libro, PETROLEO);
+    fill(c, "M-24-61L-15-64L-15 0L-24-3Z", NOCHE);
+    fill(c, "M19-61L23-61L23-3L19-3Z", HUESO);
+    line(c, "M-23-50L-16-51.500M-23-14L-16-13", 2.4, MOSTAZA);
+    fill(c, "M-9-57L14-57L14-38L-9-38Z", MOSTAZA);
+    line(c, "M-5-51L10-51M-3-45L8-45", 2.2, INK);
+    oval(c, 1, -18, 8, 5.5, CELADON); oval(c, -7, -21, 3.4, 3.4, CELADON); oval(c, -8, -17, 4, 3.2, CELADON);
+    line(c, "M9-17C16-18 13-9 8-9", 1.8, CELADON); oval(c, -9.5, -18, 0.9, 0.9, INK);
+  },
+  reloj(c) {
+    fill(c, SIL.reloj, TOMATE);
+    fill(c, "M-5-51C-5-55-8-60-14-60C-24-62-26-50-17-46C-14-49-9-51-5-51ZM5-51C5-55 8-60 14-60C24-62 26-50 17-46C14-49 9-51 5-51Z", MOSTAZA);
+    line(c, "M-17-46C-14-49-9-51-5-51M17-46C14-49 9-51 5-51", 2, INK);
+    oval(c, 0, -27.5, 17.5, 17.5, INK); oval(c, 0, -27.5, 15.6, 15.6, HUESO);
+    for (let i = 0; i < 12; i += 3) oval(c, 12 * Math.sin(i * 0.5236), -27.5 - 12 * Math.cos(i * 0.5236), 1.3, 1.3, INK);
+    const d = new Date(), m = d.getMinutes() / 60, h = (d.getHours() % 12) / 12 + m / 12;
+    for (const [a, r, w] of [[m, 11, 2], [h, 7, 3]]) line(c, `M0-27.500L${r * Math.sin(a * 6.283)} ${-27.5 - r * Math.cos(a * 6.283)}`, w, INK);
+  },
+  jarron(c) {
+    fill(c, SIL.jarron, "#f7faf9");
+    c.save(); c.clip(SIL.jarron);
+    fill(c, "M-20-88L20-88L20-83L-20-83ZM-30-5L30-5L30 0L-30 0Z", AZUL);
+    line(c, "M-14-72L14-72M-32-14L32-14", 2.2, AZUL);
+    for (let x = -28; x <= 28; x += 9.4) line(c, `M${x}-60q4.700 9 9.400 0`, 3, AZUL);
+    fill(c, "M-15-34C-8-46 8-45 13-35L22-43C20-36 20-32 22-26L13-32C7-23-8-23-15-34Z", AZUL);
+    oval(c, -8, -36, 1.8, 1.8, "#f7faf9"); line(c, "M-2-40C1-36 1-32-2-28M5-39C7-36 7-32 5-29", 1.6, "#f7faf9");
+    line(c, "M-24-20q4-4 8 0t8 0t8 0t8 0t8 0t8 0", 1.8, AZUL);
+    line(c, "M23-52C29-42 28-28 20-18", 5, "#c9d6e6");
+    c.restore();
+    line(c, "M-20-51C-25-44-26-36-24-29", 2.6, "#fff");
+  },
+};
+/** Lo que no cambia se dibuja una vez y se pega como imagen: trazarlo en cada cuadro costaba veinte veces más. */
+const stamps = new Map();
+/** Pasadas secas de pincel, solo sobre lo ya pintado. */
+function gouache(k, x, y, w, h) {
+  k.save(); k.globalCompositeOperation = "source-atop"; k.lineCap = "round";
+  for (let i = 0; i < (w * h) / 95; i++) {
+    const a = x + Math.random() * w, b = y + Math.random() * h, l = 5 + Math.random() * 20;
+    k.globalAlpha = 0.05 + Math.random() * 0.08; k.lineWidth = 0.5 + Math.random() * 1.5; k.strokeStyle = Math.random() < 0.55 ? "#fff" : "#0c1a22";
+    k.beginPath(); k.moveTo(a, b); k.lineTo(a + l, b - l * 0.22 + Math.random() * 2); k.stroke();
+  }
+  k.restore();
+}
+function stamp(c, key, x, y, w, h, draw) {
+  const q = Math.min(3, (devicePixelRatio || 1) * 1.5);
+  let s = stamps.get(key);
+  if (!s || s.q !== q) {
+    if (stamps.size > 260) stamps.clear();
+    const img = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * q), height: Math.ceil(h * q) }), k = img.getContext("2d");
+    k.scale(q, q); k.translate(-x, -y); k.lineCap = k.lineJoin = "round"; draw(k); gouache(k, x, y, w, h);
+    stamps.set(key, (s = { img, q }));
+  }
+  c.drawImage(s.img, x, y, s.img.width / q, s.img.height / q);
+}
+function drawItem(c, id) {
+  const key = id === "reloj" ? `reloj ${new Date().getMinutes()}` : id;
+  stamp(c, key, -46, -100, 92, 112, (k) => { if (id !== "cactus") outline(k, SIL[id]); ART[id](k); });
+}
+
+/* ---- El gato: una mancha de tinta con calcetines. Cada postura son los mismos puntos en otro sitio. */
+const flat = (o) => [...o.b, ...o.h, ...o.tail, o.tw, ...o.fh, ...o.ff, ...o.bh, ...o.bf, ...o.bib];
+const AT = { b: 0, h: 16, tail: 18, tw: 26, fh: 27, ff: 31, bh: 35, bf: 39, bib: 43 };
+const POSE = {
+  sit: flat({ b: [-17, -86, -29, -66, -41, -36, -43, -4, 43, -4, 41, -36, 29, -66, 17, -86], h: [0, -102], tail: [-34, -10, -68, -3, -88, -26, -74, -54], tw: 13, fh: [-13, -52, 13, -52], ff: [-12, -4, 12, -4], bh: [-31, -16, 31, -16], bf: [-34, -4, 34, -4], bib: [0, -66, 14, 18] }),
+  walk: flat({ b: [28, -72, -6, -64, -42, -68, -58, -44, -34, -28, 34, -28, 54, -46, 50, -68], h: [58, -84], tail: [-52, -58, -80, -66, -88, -104, -68, -126], tw: 12, fh: [36, -42, 42, -42], ff: [34, -4, 44, -4], bh: [-42, -46, -36, -46], bf: [-44, -4, -34, -4], bib: [51, -52, 8, 13] }),
+  crouch: flat({ b: [30, -42, 0, -44, -34, -64, -58, -34, -44, -6, 36, -6, 58, -18, 50, -38], h: [54, -58], tail: [-54, -40, -86, -34, -104, -46, -122, -36], tw: 12, fh: [40, -22, 46, -22], ff: [54, -4, 66, -4], bh: [-40, -30, -34, -30], bf: [-36, -4, -24, -4], bib: [56, -22, 7, 9] }),
+  leap: flat({ b: [26, -84, -8, -76, -40, -64, -62, -42, -44, -34, 24, -46, 50, -58, 46, -80], h: [56, -92], tail: [-56, -50, -86, -52, -110, -70, -126, -62], tw: 12, fh: [40, -56, 44, -58], ff: [80, -44, 86, -38], bh: [-46, -44, -40, -44], bf: [-84, -26, -76, -20], bib: [50, -62, 7, 11] }),
+  loaf: flat({ b: [6, -46, -20, -48, -50, -36, -60, -8, -40, -3, 44, -3, 58, -16, 42, -38], h: [38, -32], tail: [-54, -12, -76, -2, -46, 3, -8, 3], tw: 13, fh: [34, -12, 44, -12], ff: [38, -4, 52, -4], bh: [-34, -12, -30, -12], bf: [-30, -4, -26, -4], bib: [50, -14, 5, 5] }),
+  arch: flat({ b: [16, -88, -6, -104, -30, -88, -44, -54, -26, -44, 20, -44, 38, -58, 34, -80], h: [46, -92], tail: [-40, -72, -62, -96, -58, -128, -66, -156], tw: 22, fh: [24, -52, 30, -52], ff: [26, -4, 38, -4], bh: [-32, -54, -26, -54], bf: [-34, -4, -22, -4], bib: [37, -66, 6, 10] }),
+};
+/** Curva cerrada y suave por ocho puntos. */
+function blob(q, f) {
+  const n = 8, X = (i) => q[((i + n) % n) * 2] * f, Y = (i) => q[((i + n) % n) * 2 + 1], p = new Path2D();
+  p.moveTo(X(0), Y(0));
+  for (let i = 0; i < n; i++) p.bezierCurveTo(X(i) + (X(i + 1) - X(i - 1)) / 6, Y(i) + (Y(i + 1) - Y(i - 1)) / 6, X(i + 1) - (X(i + 2) - X(i)) / 6, Y(i + 1) - (Y(i + 2) - Y(i)) / 6, X(i + 1), Y(i + 1));
+  p.closePath();
+  return p;
+}
+function brush(a, b, d, e, w) {
+  const n = 16, up = [], down = [], B = (t, i) => (1 - t) ** 3 * a[i] + 3 * (1 - t) ** 2 * t * b[i] + 3 * (1 - t) * t * t * d[i] + t ** 3 * e[i];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, x = B(t, 0), y = B(t, 1), dx = B(Math.min(1, t + 0.02), 0) - B(Math.max(0, t - 0.02), 0), dy = B(Math.min(1, t + 0.02), 1) - B(Math.max(0, t - 0.02), 1), l = Math.hypot(dx, dy) || 1;
+    const r = w * (0.42 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 1.15))) * Math.sqrt(Math.max(0, 1 - ((t - 0.72) / 0.28) ** 2 * (t > 0.72 ? 1 : 0)));
+    up.push([x - (dy / l) * r, y + (dx / l) * r]); down.unshift([x + (dy / l) * r, y - (dx / l) * r]);
+  }
+  return P("M" + [...up, ...down].map((q) => q[0].toFixed(1) + " " + q[1].toFixed(1)).join("L") + "Z");
+}
+const EAR = "M-13 7C-11-10-7-22-4-25C-2-27 1-26 3-23C8-14 12-2 13 8Z";
+
+function drawPaw(c, x, y, a = 0, spread = 0) {
+  c.save(); c.translate(x, y); c.rotate(a);
+  c.beginPath(); c.ellipse(0, 0, 11 + spread, 7.6, 0, 0, 7);
+  c.strokeStyle = HUESO; c.lineWidth = 6; c.stroke(); c.strokeStyle = INK; c.lineWidth = 3.6; c.stroke(); c.fillStyle = "#fbfdfc"; c.fill();
+  line(c, `M${-3 - spread / 3} 1.500L${-3.5 - spread / 2} 6.500M${3 + spread / 3} 1.500L${3.5 + spread / 2} 6.500`, 1.7, INK);
+  c.restore();
+}
+
+function drawCat(c, v, x, y) {
+  const q = v.p, f = v.f, X = (i) => q[i] * f, Y = (i) => q[i + 1];
+  c.save(); c.translate(x, y); c.lineCap = c.lineJoin = "round";
+  const body = blob(q, f), T = AT.tail, wag = v.wag;
+  const tail = brush([X(T), Y(T)], [X(T + 2), Y(T + 2)], [X(T + 4) + wag * 0.4, Y(T + 4)], [X(T + 6) + wag, Y(T + 6) + Math.abs(wag) * 0.2], q[AT.tw]);
+  const leg = (h, b) => P(`M${X(h)} ${Y(h)}Q${(X(h) + X(b)) / 2 - 3 * f} ${(Y(h) + Y(b)) / 2} ${X(b)} ${Y(b) - 3}`);
+  const back = [leg(AT.bh, AT.bf), leg(AT.bh + 2, AT.bf + 2)], front = [leg(AT.fh, AT.ff), leg(AT.fh + 2, AT.ff + 2)];
+
+  line(c, tail, 6 + 18 * v.scare, HUESO); line(c, body, 6 + 26 * v.scare, HUESO);
+  for (const p of back) line(c, p, 23, HUESO);
+  front.forEach((p, i) => v.arm[i] < 0.03 && line(c, p, 21, HUESO));
+  if (v.scare > 0.05) { // El pelo de punta es el mismo contorno, a rayas.
+    c.save(); c.lineCap = "butt"; c.setLineDash([2.6, 4.4]);
+    line(c, body, 26 * v.scare, INK); line(c, tail, 18 * v.scare, INK); c.restore();
+  }
+  fill(c, tail, INK);
+  back.forEach((p, i) => { line(c, p, 17, INK); drawPaw(c, X(AT.bf + i * 2) + 3 * f, Y(AT.bf + i * 2)); });
+  fill(c, body, INK);
+  c.save(); c.clip(body); oval(c, X(AT.bib), Y(AT.bib), q[AT.bib + 2], q[AT.bib + 3], "#fbfdfc"); c.restore();
+  front.forEach((p, i) => { if (v.arm[i] >= 0.03) return; line(c, p, 18, PIZARRA); line(c, p, 15.5, INK); drawPaw(c, X(AT.ff + i * 2) + 2 * f, Y(AT.ff + i * 2)); });
+  drawHead(c, v, X(AT.h), Y(AT.h) + v.bob);
+  c.restore();
+}
+
+function drawHead(c, v, x, y) {
+  const lx = v.lx, ly = v.ly;
+  c.save(); c.translate(x, y); c.rotate(v.tilt);
+  const skull = P("M-34 2C-35-18-19-27 0-27C19-27 35-18 34 2Q35 8 40 11Q35 12 32 13Q33 17 36 20Q30 20 26 19C19 24 9 26 0 26C-9 26-19 24-26 19Q-30 20-36 20Q-33 17-32 13Q-35 12-40 11Q-35 8-34 2Z");
+  const ears = [-1, 1].map((s) => {
+    const m = new DOMMatrix().translate(s * 20 - lx * 3, -19 + ly * 1.5).rotate(s * (6 + 46 * v.ear + (s < 0 ? v.twitch * 14 : 0))).scale(s, 1 - 0.25 * v.ear), p = new Path2D();
+    p.addPath(P(EAR), m);
+    const inner = new Path2D(); inner.addPath(P("M-6 2C-5-8-3-15-1-18C2-14 5-5 6 3Z"), m);
+    return [p, inner];
+  });
+  const whiskers = P([-1, 1].map((s) => [-3, 2, 7].map((k, i) => `M${s * 13 + lx * 10} ${11 + ly * 6 + i * 2.5}Q${s * 30 + lx * 8} ${8 + ly * 5 + k} ${s * 50 + lx * 6} ${6 + ly * 5 + k * 2.4}`).join("")).join(""));
+  line(c, whiskers, 4, HUESO); line(c, skull, 6, HUESO); for (const [e] of ears) line(c, e, 6, HUESO);
+  line(c, skull, 2.4, PIZARRA);
+  line(c, whiskers, 1.5, INK);
+  for (const [e, inner] of ears) { fill(c, e, INK); fill(c, inner, "#a8606e"); }
+  fill(c, skull, INK);
+
+  // Hocico
+  const mx = lx * 11, my = 12 + ly * 7;
+  oval(c, mx - 6.5, my, 8.6, 7, "#fbfdfc"); oval(c, mx + 6.5, my, 8.6, 7, "#fbfdfc"); oval(c, mx, my + 5, 6, 4.5, "#fbfdfc");
+  if (v.yawn > 0.05) { oval(c, mx, my + 5 + 3 * v.yawn, 6.5 * v.yawn + 2, 9 * v.yawn, "#7d2435"); oval(c, mx, my + 9 + 4 * v.yawn, 4 * v.yawn, 3.5 * v.yawn, ROSA); }
+  else line(c, `M${mx} ${my - 2}L${mx} ${my + 2}M${mx - 6} ${my + 3.5}Q${mx - 2} ${my + 6.5} ${mx} ${my + 2}Q${mx + 2} ${my + 6.5} ${mx + 6} ${my + 3.5}`, 1.7, INK);
+  fill(c, `M${mx - 4.6} ${my - 7}Q${mx} ${my - 8.6} ${mx + 4.6} ${my - 7}Q${mx + 2} ${my - 2} ${mx} ${my - 1.6}Q${mx - 2} ${my - 2} ${mx - 4.6} ${my - 7}Z`, ROSA);
+
+  // Ojos
+  for (const s of [-1, 1]) {
+    const ex = s * 15 + lx * 8.5, ey = -4 + ly * 6, far = Math.max(0, -s * lx), rx = (10.8 - 2.6 * far) * v.eye, ry = 11.6 * v.eye;
+    if (v.lid > 0.86) { line(c, `M${ex - rx} ${ey}Q${ex} ${ey + 7} ${ex + rx} ${ey}`, 2.6, MOSTAZA); continue; }
+    c.save(); c.beginPath(); c.ellipse(ex, ey, rx, ry, 0, 0, 7); c.clip();
+    c.fillStyle = MOSTAZA; c.fillRect(ex - 14, ey - 14, 28, 28);
+    oval(c, ex, ey + ry * 0.75, rx, ry * 0.5, "#f6d56a");
+    oval(c, ex + lx * 3.4, ey + ly * 3.4, rx * v.pup, ry * 0.88, INK);
+    oval(c, ex + lx * 3.4 - 3, ey + ly * 3.4 - 4.4, 2.5, 2.8, "#fff");
+    c.translate(ex, ey); c.rotate(-s * v.angry * 0.5); c.fillStyle = INK; c.fillRect(-18, -ry - 16, 36, 16 + 2 * ry * v.lid + v.angry * 5);
+    c.restore();
+  }
+  c.restore();
+}
+
+/** La pata que sale por delante de las cosas. */
+function drawArms(c, v, x, y) {
+  c.save(); c.translate(x, y); c.lineCap = "round";
+  for (const i of [0, 1]) {
+    if (v.arm[i] < 0.03) continue;
+    const k = v.arm[i], h = AT.fh + i * 2, b = AT.ff + i * 2, hx = v.p[h] * v.f, hy = v.p[h + 1];
+    const tx = v.p[b] * v.f + (v.to[i][0] - v.p[b] * v.f) * k, ty = v.p[b + 1] + (v.to[i][1] - v.p[b + 1]) * k;
+    const p = P(`M${hx} ${hy}Q${(hx + tx) / 2} ${Math.min(hy, ty) - 6 + 14 * (1 - k)} ${tx} ${ty}`);
+    line(c, p, 22, HUESO); line(c, p, 18, PIZARRA); line(c, p, 15.5, INK);
+    drawPaw(c, tx, ty, Math.sign(tx - hx) * 0.35 * k, v.spread * 3);
+  }
+  c.restore();
+}
+
+/* ---- Muebles */
+function drawShelf(c, shake) {
+  const { x0, x1, y } = BOARD;
+  c.save(); c.translate(0, shake); stamp(c, "repisa", x0 - 10, y - 42, x1 - x0 + 20, -y + 52, paintShelf); c.restore();
+}
+function paintShelf(c) {
+  const { x0, x1, y } = BOARD;
+  for (const x of [x0 + 26, x1 - 26]) {
+    const leg = P(`M${x - 7} ${y + 6}L${x + 7} ${y + 6}L${x + 5} ${y + 60}Q${x + 10} ${y + 66} ${x + 5} ${y + 72}L${x + 3.5}-8L${x + 7} 2L${x - 7} 2L${x - 3.5}-8L${x - 5} ${y + 72}Q${x - 10} ${y + 66} ${x - 5} ${y + 60}Z`);
+    outline(c, leg, 4); fill(c, leg, PETROLEO); line(c, `M${x - 2.5} ${y + 78}L${x - 1.5}-12`, 2, "#4c8b98");
+  }
+  const top = P(`M${x0 + 20} ${y - 30}L${x1 - 20} ${y - 30}L${x1} ${y}L${x1} ${y + 13}L${x0} ${y + 13}L${x0} ${y}Z`);
+  outline(c, top); fill(c, top, "#2f7685");
+  fill(c, `M${x0} ${y}L${x1} ${y}L${x1} ${y + 13}L${x0} ${y + 13}Z`, PETROLEO);
+  line(c, `M${x0 + 3} ${y + 1}L${x1 - 3} ${y + 1}`, 2, "#6aa7b2");
+  line(c, `M${x0 + 60} ${y - 22}L${x0 + 190} ${y - 22}M${x1 - 240} ${y - 9}L${x1 - 90} ${y - 9}M${x0 + 250} ${y - 14}L${x0 + 310} ${y - 14}`, 1.6, "#4c8b98");
+  // Puntilla de papel, como en las alacenas
+  let d = `M${x0 + 4} ${y + 10}`; const n = 25, w = (x1 - x0 - 8) / n;
+  for (let i = 0; i < n; i++) d += `q${w / 2} ${i % 2 ? 24 : 34} ${w} 0`;
+  const lace = P(d + "Z");
+  line(c, lace, 2.4, INK); fill(c, lace, HUESO);
+  for (let i = 0; i < n; i++) oval(c, x0 + 4 + w * (i + 0.5), y + 17, i % 2 ? 2 : 3.2, i % 2 ? 2 : 3.2, "#9db4b6");
+}
+
+function drawTag(c, i, o, shake, pop) {
+  const x = slotX(i), s = num(pay(o)), k = ripe(o);
+  c.save(); c.translate(x, BOARD.y + 23 + shake); c.rotate(Math.sin(o.uid * 7) * 0.05); c.scale(1 + 0.25 * pop, 1 + 0.25 * pop);
+  const w = Math.max(38, s.length * 9 + 18), level = k >= 1 ? 1 : Math.floor(k * 24) / 24;
+  stamp(c, `etiqueta ${w} ${level}`, -50, -20, 100, 40, (c) => paintTag(c, w, level));
+  text(c, s, 0, 3.5, 17); c.restore();
+}
+function paintTag(c, w, k) {
+  const tag = P(`M${-w / 2 + 6}-12L${w / 2 - 6}-12L${w / 2}-6L${w / 2} 13L${-w / 2} 13L${-w / 2}-6Z`);
+  line(c, tag, 7, HUESO); line(c, tag, 3.6, INK); fill(c, tag, "#fff");
+  c.save(); c.clip(tag); c.fillStyle = k >= 1 ? MOSTAZA : "#f3d68a"; c.fillRect(-w / 2, -13, w * k, 28); c.restore();
+  oval(c, 0, -8.5, 2.2, 2.2, INK);
+}
+
+function drawPig(c, amount, bump) {
+  c.save(); c.translate(128, 0); c.scale(1 + 0.05 * bump, 1 - 0.07 * bump);
+  stamp(c, "hucha", -84, -110, 170, 124, paintPig);
+  text(c, num(amount), -8, -49, amount > 99999 ? 21 : 27);
+  c.restore();
+}
+function paintPig(c) {
+  const pig = P("M-58-52C-56-84-28-94 2-93C14-93 24-90 33-86C38-96 50-98 55-95C52-88 52-80 55-74C59-69 61-63 62-58L70-57C74-52 74-38 69-34L60-33C55-24 48-18 42-15L42 0L24 0L23-9C10-6-12-6-25-9L-26 0L-44 0L-45-18C-54-26-58-38-58-52Z");
+  line(c, "M-57-52C-70-50-72-64-63-64C-56-64-58-52-68-54", 8, HUESO); line(c, "M-57-52C-70-50-72-64-63-64C-56-64-58-52-68-54", 3.4, INK);
+  outline(c, pig); fill(c, pig, ROSA);
+  c.save(); c.clip(pig); fill(c, "M-60-24C-20-8 30-10 60-34L70 4L-60 4Z", "#e08795"); c.restore();
+  fill(c, "M35-86C40-95 49-96 53-94C49-86 49-80 51-75C44-76 38-80 35-86Z", "#e08795");
+  oval(c, 45, -61, 3, 3.6, INK); oval(c, 68, -46, 1.6, 2.6, INK);
+  line(c, "M-14-91L12-91", 5, INK);
+  line(c, "M-46-62C-42-74-34-80-24-83", 3, "#fbd9de");
+}
+
+const BOX = { x: 896, w: 292, top: -84 };
+const boxX = (i) => BOX.x + 30 + i * 46.6;
+function drawBox(c, g, held) {
+  const key = "caja " + IDS.map((id) => [g.seen >= ITEMS[id].price, g.money >= ITEMS[id].price, hover === id, held === id].map(Number).join("")).join("");
+  stamp(c, key, BOX.x - 34, -168, BOX.w + 68, 180, (k) => paintBox(k, g, held));
+}
+function paintBox(c, g, held) {
+  const { x, w, top } = BOX, back = P(`M${x + 6} ${top - 14}L${x + w - 6} ${top - 14}L${x + w} ${top}L${x} ${top}Z`);
+  outline(c, back); fill(c, back, "#7d5a34");
+  IDS.forEach((id, i) => {
+    if (held === id) return;
+    const seen = g.seen >= ITEMS[id].price, can = g.money >= ITEMS[id].price, up = hover === id && can ? -9 : 0;
+    c.save(); c.translate(boxX(i), top + ITEMS[id].h * 0.8 * 0.36 + up); c.scale(0.8, 0.8); c.rotate([-0.08, 0.05, -0.04, 0.07, -0.06, 0.04][i]);
+    if (seen) { drawItem(c, id); if (!can) { c.globalAlpha = 0.45; fill(c, SIL[id], "#5b4a38"); } }
+    else { line(c, SIL[id], 9, HUESO); fill(c, SIL[id], INK); line(c, SIL[id], 4, INK); }
+    c.restore();
+  });
+  const face = P(`M${x} ${top}L${x + w} ${top}L${x + w - 7} 2L${x + 7} 2Z`);
+  outline(c, face); fill(c, face, KRAFT);
+  fill(c, `M${x} ${top}L${x - 20} ${top + 26}L${x + 4} ${top + 30}ZM${x + w} ${top}L${x + w + 20} ${top + 26}L${x + w - 4} ${top + 30}Z`, "#a77a45");
+  line(c, `M${x} ${top}L${x - 20} ${top + 26}L${x + 4} ${top + 30}M${x + w} ${top}L${x + w + 20} ${top + 26}L${x + w - 4} ${top + 30}`, 2.6, INK);
+  c.save(); c.globalAlpha = 0.42; c.translate(x + w / 2, -22); c.rotate(-0.025); text(c, "FRÁGIL", 0, 0, 34, "#6d4a24", 0, 700); c.restore();
+  IDS.forEach((id, i) => {
+    const can = g.money >= ITEMS[id].price;
+    c.save(); c.translate(boxX(i), top + 22); c.rotate(i % 2 ? 0.05 : -0.04);
+    const s = num(ITEMS[id].price); c.font = `700 14.5px ${FONT}`; const tw = Math.max(26, c.measureText(s).width + 10);
+    c.fillStyle = INK; c.fillRect(-tw / 2 - 1.5, -11.5, tw + 3, 23); c.fillStyle = can ? "#fff" : "#d9b98c"; c.fillRect(-tw / 2, -10, tw, 20);
+    text(c, s, 0, 0.5, 14.5, can ? INK : "#6d4a24"); c.restore();
+  });
+}
+
+const PEN = { x: 246, y: BOARD.y + 6 };
+function drawPen(c, l, a) {
+  line(c, `M${BOARD.x0 + 4} ${PEN.y}L${PEN.x} ${PEN.y}`, 9, HUESO); line(c, `M${BOARD.x0 + 4} ${PEN.y}L${PEN.x} ${PEN.y}`, 4, INK);
+  c.save(); c.translate(PEN.x, PEN.y); c.rotate(a);
+  const pen = P("M-9-14L9-14L9 44L6 50L6 57L-6 57L-6 50L-9 44Z");
+  outline(c, pen); fill(c, pen, "#c8d0d6"); fill(c, "M-9-14L-3-14L-3 44L-5 50L-9 44Z", "#eef2f4");
+  c.fillStyle = INK; c.fillRect(-4.5, 0, 9, 36); const k = l.power / LIGHT.max;
+  c.fillStyle = k < 0.25 ? "#7c2a20" : TOMATE; c.fillRect(-3, 34.5 - 33 * k, 6, 33 * k);
+  oval(c, 0, -7, 3.6, 3.6, l.on ? "#ff6a55" : "#8d2418");
+  c.restore();
+}
+
+/* ================================================================== Lo que vuela */
+const G = 1700;
+let bits = [], falling = [], floats = [];
+const CELL = 104, cutUps = {};
+/** Corta la cosa en trozos una sola vez y los guarda en fila: recortarlos en cada cuadro la hacía ir a tirones. */
+function cutUp(id) {
+  const n = id === "copa" ? 9 : 7, h = ITEMS[id].h, cy = -h * 0.45, a0 = Math.random() * 6, mid = h * 0.3, q = 2, pieces = [];
+  const at = (i, r) => { const a = a0 + ((i + 0.35 * Math.sin(i * 5 + a0)) * 6.283) / n; return [r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const img = Object.assign(document.createElement("canvas"), { width: CELL * q * n * 2, height: CELL * q }), k = img.getContext("2d");
+  for (let i = 0; i < n; i++) for (const ring of [0, 1]) {
+    const j = (i + 1) % n, pts = ring ? [at(i, mid), at(i, 80), at(j, 80), at(j, mid)] : [[0, cy], at(i, mid), at(j, mid)];
+    const near = ring ? [at(i, mid), at(j, mid), at(i, mid * 1.8), at(j, mid * 1.8)] : pts;
+    const cx = near.reduce((t, p) => t + p[0], 0) / near.length, my = near.reduce((t, p) => t + p[1], 0) / near.length;
+    const path = P("M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L") + "Z"), sx = pieces.length * CELL;
+    k.save(); k.scale(q, q); k.beginPath(); k.rect(sx, 0, CELL, CELL); k.clip(); k.translate(sx + CELL / 2 - cx, CELL / 2 - my);
+    k.save(); k.clip(path); drawItem(k, id); k.restore();
+    k.globalCompositeOperation = "source-atop"; k.lineJoin = "round"; line(k, path, 3.4, INK); k.restore();
+    pieces.push({ sx: sx * q, x: cx, y: my, a: Math.atan2(my - cy, cx) });
+  }
+  return { img, pieces, q };
+}
+const cutsOf = (id) => (cutUps[id] ??= [cutUp(id), cutUp(id)]);
+function shatter(id, x, which = Math.random() < 0.5 ? 0 : 1) {
+  const { img, pieces, q } = cutsOf(id)[which];
+  for (const p of pieces) bits.push({ kind: "shard", img, q, sx: p.sx, x: x + p.x, y: Math.min(-6, p.y), vx: Math.cos(p.a) * between(Math.random, 90, 300), vy: Math.sin(p.a) * 170 - between(Math.random, 130, 420), r: 0, vr: between(Math.random, -9, 9), life: between(Math.random, 5, 7.5), bounce: 0.32, rad: 7 });
+}
+const spray = (n, x, make) => { for (let i = 0; i < n; i++) bits.push({ x: x + between(Math.random, -12, 12), y: -10, vx: between(Math.random, -260, 260), vy: between(Math.random, -520, -160), r: Math.random() * 6, vr: between(Math.random, -10, 10), life: between(Math.random, 4, 6.5), bounce: 0.35, rad: 4, ...make(i) }); };
+const pickOne = (list) => list[Math.floor(Math.random() * list.length)];
+const BREAK = {
+  copa(x) { shatter("copa", x); spray(12, x, () => ({ kind: "drop", color: "#99203c", size: between(Math.random, 2, 4.5), bounce: 0, life: 3 })); },
+  taza(x) { shatter("taza", x); spray(5, x, () => ({ kind: "drop", color: "#6b4226", size: between(Math.random, 2, 4), bounce: 0, life: 3 })); },
+  cactus(x) {
+    spray(13, x, () => ({ kind: "clod", color: pickOne(["#e8c9a0", "#4a3424", "#4a3424", "#6b4c33"]), size: between(Math.random, 4, 9) }));
+    bits.push({ kind: "plant", x, y: -14, vx: between(Math.random, -90, 90), vy: -420, r: 0, vr: between(Math.random, -5, 5), life: 6.5, bounce: 0.45, rad: 20 });
+  },
+  libro(x) {
+    bits.push({ kind: "book", x, y: -24, vx: 30, vy: -150, r: 1.4, vr: 0, life: 6, bounce: 0.12, rad: 22 });
+    spray(13, x, () => ({ kind: "page", vy: between(Math.random, -560, -260), vx: between(Math.random, -190, 190), size: between(Math.random, 0.8, 1.2), phase: Math.random() * 6, life: 7, bounce: 0, rad: 3 }));
+  },
+  reloj(x) {
+    shatter("reloj", x);
+    spray(7, x, (i) => ({ kind: "gear", size: between(Math.random, 5, 10), color: i % 2 ? MOSTAZA : "#aeb8bf", bounce: 0.6, rad: 8 }));
+    spray(2, x, () => ({ kind: "spring", bounce: 0.75, rad: 9, vy: -640 }));
+  },
+  jarron(x) { shatter("jarron", x, 0); shatter("jarron", x, 1); spray(16, x, () => ({ kind: "clod", color: pickOne(["#f7faf9", AZUL]), size: between(Math.random, 2.5, 5) })); },
+};
+const DRAW = {
+  shard(c, b) { c.drawImage(b.img, b.sx, 0, CELL * b.q, CELL * b.q, -CELL / 2, -CELL / 2, CELL, CELL); },
+  drop(c, b) { const down = b.y > -5; oval(c, 0, 0, down ? b.size * 2 : b.size, down ? b.size * 0.6 : b.size, b.color, down ? -b.r : 0); },
+  clod(c, b) { const s = b.size, p = P(`M${-s} ${-s * 0.4}L${s * 0.2} ${-s}L${s} ${-s * 0.1}L${s * 0.4} ${s * 0.9}L${-s * 0.7} ${s * 0.7}Z`); line(c, p, 3.4, INK); fill(c, p, b.color); },
+  plant(c) { c.translate(-4, 54); cactusPlant(c); },
+  book(c) { c.translate(0, 32); drawItem(c, "libro"); },
+  page(c, b) { c.scale(b.size, b.size * (0.35 + 0.65 * Math.abs(Math.cos(b.phase)))); const p = P("M-11-8L11-8L11 8L-11 8Z"); line(c, p, 3, INK); fill(c, p, "#fff"); line(c, "M-7-3L7-3M-7 1L7 1M-7 5L2 5", 1.3, "#8a97a0"); },
+  gear(c, b) { c.save(); c.setLineDash([b.size * 0.55, b.size * 0.5]); c.beginPath(); c.arc(0, 0, b.size, 0, 7); c.strokeStyle = INK; c.lineWidth = 6.5; c.stroke(); c.strokeStyle = b.color; c.lineWidth = 4; c.stroke(); c.restore(); oval(c, 0, 0, b.size + 1, b.size + 1, INK); oval(c, 0, 0, b.size - 1, b.size - 1, b.color); oval(c, 0, 0, b.size * 0.3, b.size * 0.3, INK); },
+  spring(c) { const p = "M-14 0C-14-10-8-10-8 0S-2 10-2 0S4-10 4 0S10 10 10 0S16-6 18 0"; line(c, p, 5, INK); line(c, p, 2.2, "#c8d0d6"); },
+  coin(c, b) { const k = Math.abs(Math.cos(b.r)); c.rotate(-b.r); oval(c, 0, 0, 9 * k + 2.5, 11.5, INK); oval(c, 0, 0, 9 * k + 0.6, 9.4, MOSTAZA); if (k > 0.4) line(c, `M${-3 * k}-4L${-3 * k} 3`, 2, "#fbe6a4"); },
+};
+/** Los restos menudos también se pegan como imagen; su tamaño se redondea para reutilizarla. */
+const STILL = { clod: 14, gear: 18, spring: 24, plant: 70 };
+function drawBit(c, b) {
+  const r = STILL[b.kind];
+  if (b.kind === "page") { c.scale(b.size, b.size * (0.35 + 0.65 * Math.abs(Math.cos(b.phase)))); return stamp(c, "hoja", -16, -13, 32, 26, (k) => DRAW.page(k, { size: 1, phase: 0 })); }
+  if (!r) return DRAW[b.kind](c, b);
+  if (b.size) b.size = Math.round(b.size);
+  stamp(c, `${b.kind} ${b.size} ${b.color}`, -r, -r, 2 * r, 2 * r, (k) => DRAW[b.kind](k, b));
+}
+function coins(x, won) {
+  const n = clamp(Math.round(2 + Math.log2(won)), 2, 13);
+  for (let i = 0; i < n; i++) bits.push({ kind: "coin", x, y: -14, vx: between(Math.random, -170, 170), vy: between(Math.random, -620, -330), r: Math.random() * 3, vr: 9, life: 99, bounce: 0.5, rad: 11, wait: 0.75 + i * 0.05, worth: i === n - 1 ? won - Math.floor(won / n) * (n - 1) : Math.floor(won / n) });
+}
+function moveBits(dt) {
+  for (const b of bits) {
+    b.life -= dt;
+    if (b.kind === "coin" && (b.wait -= dt) < 0) { // Vuela a la hucha
+      b.fly ??= { x: b.x, y: b.y, t: 0 };
+      const k = Math.min(1, (b.fly.t += dt / 0.55)), e = k * k;
+      b.x = b.fly.x + (128 - b.fly.x) * e; b.y = b.fly.y + (-96 - b.fly.y) * e - 130 * Math.sin(Math.PI * k); b.r += 12 * dt;
+      if (k >= 1) { b.life = 0; shown = Math.min(g.money, shown + b.worth); bump = 1; sound.coin(); }
+      continue;
+    }
+    if (b.kind === "page") { b.phase += 5 * dt; b.vy = Math.min(b.vy + G * 0.55 * dt, 95); if (b.y < -b.rad) { b.x += Math.sin(b.phase) * 60 * dt; b.r = Math.sin(b.phase) * 0.5; } }
+    else b.vy += G * dt;
+    b.x += b.vx * dt; b.y += b.vy * dt; if (b.kind !== "page") b.r += b.vr * dt;
+    if (b.y > -b.rad) {
+      b.y = -b.rad;
+      if (b.vy > 70 && b.bounce) { b.vy *= -b.bounce; b.vr *= 0.55; b.vx *= 0.7; } else { b.vy = 0; b.vx *= Math.exp(-9 * dt); b.vr *= Math.exp(-14 * dt); }
+    }
+  }
+  bits = bits.filter((b) => b.life > 0).slice(-150);
+}
+function land(o) {
+  BREAK[o.id](o.x); coins(o.x, o.won); sound[o.id]();
+  floats.push({ x: o.x, y: -70, t: 0, text: `+${num(o.won)}`, sub: o.times > 1 ? `×${num(o.times)} por caer seguidas` : "", gold: o.gold });
+  if (!calm) shake = Math.max(shake, ITEMS[o.id].heavy ? 1 : 0.35);
+}
+
+/* ================================================================== Sonido */
+let audio, loud = true;
+const tone = (freq, dur, vol, type = "sine", when = 0, to = freq) => {
+  if (!loud || !audio) return;
+  const t = audio.currentTime + when, o = audio.createOscillator(), a = audio.createGain();
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(a).connect(audio.destination); o.start(t); o.stop(t + dur);
+};
+let hissing;
+const hiss = (freq, q, dur, vol, when = 0) => {
+  if (!loud || !audio) return;
+  if (!hissing) { hissing = audio.createBuffer(1, audio.sampleRate, audio.sampleRate); const d = hissing.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = audio.currentTime + when, s = audio.createBufferSource(), f = audio.createBiquadFilter(), a = audio.createGain();
+  s.buffer = hissing; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q;
+  a.gain.setValueAtTime(vol, t); a.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(a).connect(audio.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur);
+};
+const clink = (n, lo, hi, vol, span) => { for (let i = 0; i < n; i++) tone(between(Math.random, lo, hi), between(Math.random, 0.06, 0.25), vol, "sine", Math.random() * span); };
+let lastCoin = 0;
+const sound = {
+  copa() { hiss(6500, 0.8, 0.18, 0.3); clink(12, 2600, 6500, 0.05, 0.3); },
+  taza() { hiss(3000, 0.9, 0.14, 0.4); clink(8, 1100, 2800, 0.07, 0.22); },
+  cactus() { hiss(700, 0.7, 0.2, 0.7); clink(4, 600, 1300, 0.07, 0.15); tone(420, 0.25, 0.1, "sine", 0.35, 180); },
+  libro() { tone(95, 0.3, 0.5, "sine", 0, 45); hiss(300, 0.6, 0.18, 0.7); hiss(4000, 0.5, 0.5, 0.05, 0.1); },
+  reloj() { hiss(2200, 1, 0.12, 0.4); for (let i = 0; i < 22; i++) tone(i % 2 ? 2100 : 2350, 0.07, 0.06, "square", i * 0.055); tone(300, 0.6, 0.12, "triangle", 0.2, 900); },
+  jarron() { hiss(2400, 0.6, 0.35, 0.6); clink(20, 900, 4200, 0.07, 0.55); tone(140, 0.25, 0.3, "sine", 0, 60); },
+  tap() { tone(230, 0.07, 0.16, "triangle", 0, 130); },
+  coin() { if (audio && audio.currentTime - lastCoin > 0.035) { lastCoin = audio.currentTime; tone(1760, 0.09, 0.045, "triangle"); tone(2640, 0.12, 0.03, "sine", 0.03); } },
+  purr() { for (let i = 0; i < 26; i++) hiss(130, 1.4, 0.05, 0.5, i * 0.042); },
+  ouch() { tone(620, 0.22, 0.1, "sawtooth", 0, 980); },
+  place() { tone(180, 0.09, 0.2, "triangle", 0, 110); },
+};
+
+/* ================================================================== El gato, según lo que hace */
+const v = { p: [...POSE.sit], f: 1, lx: 0, ly: 0, lid: 0, pup: 0.5, ear: 0, eye: 1, tilt: 0, angry: 0, bob: 0, wag: 0, scare: 0, yawn: 0, twitch: 0, spread: 0, arm: [0, 0], to: [[0, 0], [0, 0]], jump: 0, step: 0, blink: 2, idle: 0 };
+let pointer = { x: 560, y: -500, inside: false };
+const CATY = BOARD.y - 21;
+
+function moveCat(dt, now) {
+  const c = g.cat, s = c.state, o = g.shelf[c.slot], X = STALK.includes(s) && o ? slotX(c.slot) : c.x;
+  let pose = "sit", w = { lx: 0, ly: 0.05, lid: 0.12, pup: 0.45, ear: 0, eye: 1, tilt: 0, angry: 0, bob: 0, scare: 0, yawn: 0, spread: 0, arm: [0, 0] }, speed = 11, wagV = 1.6, wagA = 7;
+  const see = (x, y) => { w.lx = clamp((x - c.x) / 170, -1, 1); w.ly = clamp((y - (CATY - 100)) / 130, -0.7, 1); };
+  const hand = c.side > 0 ? 1 : 0, hx = X - c.x - c.side * 17, hy = o ? -ITEMS[o.id].h * 0.72 + 8 : -50;
+
+  switch (s) {
+    case "rest": {
+      if (pointer.inside) see(pointer.x, pointer.y);
+      else { w.lx = 0.7 * Math.sin(now * 0.7); w.ly = 0.1; }
+      if (c.t < 1.6 && g.shelf.some(Boolean)) { const best = g.shelf.reduce((a, q, i) => (q && (a < 0 || pay(q) > pay(g.shelf[a])) ? i : a), -1); see(slotX(best), CATY - 30); w.pup = 0.72; wagV = 6; }
+      if (g.time < (c.petted ?? -9) + 2.2 || petted > 0) { w.lid = 1; w.tilt = 0.14; w.ly = -0.3; }
+      break;
+    }
+    case "walk": pose = "walk"; w.lx = 0.75 * c.side; w.ly = 0.25; v.step += dt * (c.revenge ? 17 : 10); w.bob = Math.sin(v.step * 2) * 1.5; if (c.revenge) { w.angry = 0.8; w.ear = 0.9; w.ly = 0.1; } break;
+    case "stare": see(X, CATY - 20); w.pup = 0.62; w.tilt = 0.08 * c.side; break;
+    case "you": w.pup = 0.8; w.eye = 1.07; w.lid = 0; w.tilt = -0.1 * c.side; if (c.at > 0.45) w.arm[hand] = 0; wagV = 0.8; if (c.revenge) { w.angry = 1; w.ear = 0.9; w.pup = 0.35; w.lid = 0.16; w.eye = 1; } break;
+    case "glare": w.pup = 0.3; w.lid = 0.22; w.angry = 0.9; w.ear = 0.8; w.arm[hand] = 0.35; wagV = 11; wagA = 12; break;
+    case "lift": w.pup = 0.82; w.eye = 1.07; w.lid = 0; if (c.revenge) { w.angry = 1; w.ear = 0.9; w.pup = 0.35; w.lid = 0.16; } w.tilt = -0.1 * c.side; w.arm[hand] = 0.8; w.spread = 1; break;
+    case "hold": see(X, CATY - 40); w.lx *= c.at > 0.35 ? 1 : 0; w.pup = 0.85; w.lid = 0; w.arm[hand] = 0.82 + 0.03 * Math.sin(now * 26); w.spread = 1; wagV = 0; break;
+    case "tap": see(X, CATY - 30); w.pup = 0.85; w.arm[hand] = 1.12; speed = 26; break;
+    case "ouch": w.eye = 1.15; w.pup = 0.25; w.ear = 0.7; w.lx = 0.8 * c.side; w.ly = 0.5; w.arm[hand] = 0.45 + 0.1 * Math.sin(now * 40); speed = 20; break;
+    case "gloat": see(slotX(c.slot), 0); w.ly = c.at < 0.95 ? 1 : 0; if (c.at >= 0.95) { w.lx = 0; w.lid = 0.5; w.pup = 0.4; } else { w.bob = 9; w.pup = 0.7; } break;
+    case "groom": w.lid = 1; w.ly = 0.5; w.lx = 0.35 * c.side; w.arm[hand] = 1; w.tilt = 0.12 * Math.sin(now * 7); w.bob = 3 * Math.sin(now * 7); break;
+    case "chase": {
+      const far = Math.abs(besideDot(c, g.laser) - c.x) > 26;
+      pose = far ? "walk" : c.low ? "sit" : "crouch"; if (far) v.step += dt * 24;
+      see(g.laser.x, g.laser.y); w.pup = 0.92; w.eye = 1.08; w.lid = 0; wagV = 9; wagA = 12; speed = 16;
+      if (!far && c.low) { const a = g.laser.x > c.x ? 1 : 0; w.arm[a] = 0.75 + 0.35 * Math.sin(now * 13); w.bob = 10; w.spread = 1; }
+      break;
+    }
+    case "leap": pose = "leap"; w.arm = [1, 1]; w.pup = 0.9; w.lid = 0; w.lx = 0.5 * c.side; w.ly = 0.5; speed = 30; break;
+    case "check": pose = "crouch"; w.arm = [1, 1]; see(c.fx, CATY); w.ly = 1; w.pup = 0.6; if (c.at > 0.6) { w.lx = 0; w.ly = 0; w.tilt = 0.2; } speed = 18; break;
+    case "lost": w.lx = Math.sin(c.at * 7); w.ly = 0.6; w.pup = 0.7; if (c.revenge) { w.lx = w.ly = 0; w.angry = 1; w.ear = 1; w.pup = 0.25; w.lid = 0.2; } break;
+    case "startle": pose = "arch"; w.scare = 1; w.eye = 1.2; w.pup = 0.2; w.lid = 0; w.ear = 0.8; w.lx = 0.2 * c.side; speed = 26; wagV = 0; break;
+    case "sleep": pose = "loaf"; w.lid = 1; w.tilt = 0.16 * c.side; w.ly = 0.5; w.lx = 0.2 * c.side; wagV = 0.8; wagA = 3; speed = 5; w.bob = 1.5 * Math.sin(now * 1.9); break;
+  }
+  v.to[hand] = s === "groom" ? [c.side * 8, -88 + 5 * Math.sin(now * 14)] : [hx, hy];
+  if (s === "chase" && c.low) v.to[g.laser.x > c.x ? 1 : 0] = [clamp(g.laser.x - c.x, -50, 50), 58];
+  if (s === "leap" || s === "check") { const d = c.fx - c.x; v.to[0] = [d - 14, -14]; v.to[1] = [d + 14, -14]; }
+
+  // Parpadeo, bostezo y oreja: solo descansando
+  if ((v.blink -= dt) < 0) v.blink = between(Math.random, 2, 6);
+  if (v.blink < 0.13 && w.lid < 0.6 && s !== "you" && s !== "hold") w.lid = 1;
+  if (s === "rest") { if ((v.idle -= dt) < -1.3) v.idle = between(Math.random, 9, 22); if (v.idle < 0 && c.t > 2.5 && petted <= 0) { w.yawn = Math.sin(clamp(-v.idle / 1.3, 0, 1) * Math.PI); w.lid = Math.max(w.lid, w.yawn); w.bob = -3 * w.yawn; } }
+  v.twitch = Math.sin(now * 0.9) > 0.985 ? Math.sin(now * 50) : 0;
+
+  const k = 1 - Math.exp(-speed * dt), goal = [...POSE[pose]];
+  if (pose === "walk") [[AT.ff, 0], [AT.ff + 2, Math.PI], [AT.bf, 2], [AT.bf + 2, 2 + Math.PI]].forEach(([i, a]) => { goal[i] += 15 * Math.cos(v.step + a); goal[i + 1] -= 11 * Math.max(0, -Math.sin(v.step + a)); });
+  if (pose === "crouch" && s === "chase") for (const i of [2, 4, 6]) goal[i] += 4 * Math.sin(now * 24);
+  if (pose === "sit" || pose === "loaf") for (const i of [3, 5, 11, 13]) goal[i] -= 1.3 * Math.sin(now * (pose === "loaf" ? 1.9 : 2.6));
+  for (let i = 0; i < goal.length; i++) v.p[i] += (goal[i] - v.p[i]) * (pose === "walk" && i >= AT.ff ? Math.max(k, 0.4) : k);
+  v.f += (c.side - v.f) * Math.min(1, 16 * dt);
+  for (const n of ["lx", "ly", "pup", "ear", "eye", "tilt", "angry", "bob", "scare", "yawn", "spread"]) v[n] += (w[n] - v[n]) * k;
+  v.lid += (w.lid - v.lid) * Math.min(1, 28 * dt);
+  for (const i of [0, 1]) v.arm[i] += (w.arm[i] - v.arm[i]) * k;
+  v.wag = wagA * Math.sin(now * wagV);
+  v.jump = s === "leap" ? 46 * Math.sin(Math.PI * clamp(c.at / 0.3, 0, 1)) : s === "startle" && c.at < 0.45 && !calm ? 58 * Math.sin((Math.PI * c.at) / 0.45) : 0;
+  petted -= dt;
+}
+
+/* ================================================================== Partida y bucle */
+let g, shown, bump = 0, shake = 0, hover = null, held = null, sticky = false, awake = 20, zoom = 1, petted = 0, shrink = true, pops = Array(SLOTS).fill(0), penA = 0, slide = new Map();
+let S = 1, ox = 0, H = 0;
+
+function start(mood = g?.mood ?? "travieso") {
+  g = newGame(mood); g.seen = 20; shown = g.money; bits = []; falling = []; floats = []; slide.clear(); told = {}; note = null; held = null; hover = null; lights(false);
+  v.p = [...POSE.sit];
+}
+
+const NOTES = [
+  ["venganza", () => g.cat.revenge, () => false, 7, "Lo has mareado demasiado. Ahora va a por lo más caro y el láser le da igual."],
+  ["laser", () => ["stare", "you", "lift", "hold"].includes(g.cat.state) && g.stats.laser < 0.6, () => g.stats.laser > 0.6, 40, "¿Todavía vale poco? Coge el láser y llévate al gato a otro sitio."],
+  ["valor", () => true, () => false, 9, "Cada cosa vale más cuanto más aguanta. La etiqueta dice cuánto pagaría si cayera ahora."],
+  ["comprar", () => g.stats.bought === 0 && g.stats.falls > 0 && g.money >= 5, () => g.stats.bought > 0, 60, "Arrastra algo de la caja a la repisa. Al borde cae al primer empujón; al fondo, al tercero."],
+  ["dorada", () => g.stats.laser > 0.6 && g.shelf.some((o) => o && ripe(o) >= 1), () => g.stats.hits > 0, 30, "Etiqueta llena: ya no sube más. Apunta justo ahí con el láser y deja que salte."],
+  ["mano", () => g.stats.falls > 3 && ["you", "lift", "hold"].includes(g.cat.state) && g.shelf[g.cat.slot]?.depth < 2, () => g.stats.shoves > 0, 14, "Con un clic lo empujas hacia dentro. Pierde algo de valor y el gato se pica."],
+  ["pareja", () => g.stats.hits > 0 && g.shelf.some((o, i) => o && g.shelf[i + 1] && ripe(o) >= 1 && ripe(g.shelf[i + 1]) >= 1), () => g.stats.chains > 0, 25, "Apunta entre dos cosas vecinas y caen las dos: la segunda paga la mitad más."],
+];
+let told = {}, note = null;
+function tellNotes(dt) {
+  if (note) { note.left -= dt; if (note.left <= 0 || note.until()) { told[note.id] = true; note = null; } }
+  if (!note || note.id === "valor") {
+    const n = NOTES.find(([id, when]) => !told[id] && id !== note?.id && when());
+    if (n && (!note || n[0] === "laser")) { if (note) told[note.id] = true; note = { id: n[0], until: n[2], left: n[3], text: n[4] }; }
+  }
+  const el = $("nota"), show = note && zoom > 0.9 ? note.text : "";
+  if (el.dataset.text !== show) { el.dataset.text = show; el.textContent = show; el.hidden = !show; }
+}
+
+function onEvents(ev) {
+  for (const e of ev) {
+    if (e.type === "tap") sound.tap();
+    if (e.type === "fall") {
+      const x = slotX(e.slot), d = slide.get(e.item.uid) ?? 0; slide.delete(e.item.uid);
+      falling.push({ id: e.item.id, x, y: baseY(d), vx: between(Math.random, -36, 36), vy: e.by === "leap" ? -190 : -40, r: 0, vr: between(Math.random, 1.2, 3) * (Math.random() < 0.5 ? -1 : 1), won: e.won, times: e.times, gold: ripe(e.item) >= 1 });
+      if (e.by !== "paw") sound.tap();
+    }
+    if (e.type === "ouch") sound.ouch();
+    if (e.type === "purr") { shown = Math.min(g.money, shown + 1); bump = 0.4; floats.push({ x: g.cat.x + 40, y: CATY - 70, t: 0, text: "+1", sub: "", small: true }); }
+    if (e.type === "flat") lights(false);
+  }
+}
+
+/** `d` va de 2 (al fondo) a 0 (al borde) y un poco más allá. */
+const baseY = (d) => BOARD.y - 1 - d * 9.5;
+
+function frame(t) {
+  const now = t / 1000, dt = Math.min(0.05, now - (frame.last ?? now)); frame.last = now;
+  onEvents(step(g, dt));
+  g.seen = Math.max(g.seen, g.money);
+  if (!bits.some((b) => b.kind === "coin") && !falling.length) shown = g.money;
+  shown = Math.min(shown, g.money);
+
+  for (const o of falling) { o.vy += G * dt; o.y += o.vy * dt; o.x += o.vx * dt; o.r += o.vr * dt; if (o.y >= -2) { o.done = true; land(o); } }
+  falling = falling.filter((o) => !o.done);
+  moveBits(dt); moveCat(dt, now); tellNotes(dt);
+  for (const f of floats) f.t += dt; floats = floats.filter((f) => f.t < 1.7);
+  bump *= Math.exp(-9 * dt); shake *= Math.exp(-7 * dt);
+
+  // Tamaño: crece con el ratón cerca
+  awake -= dt;
+  if (!shrink || g.laser.on || held || (pointer.inside && pointer.y > -400 * (zoom < 0.9 ? 0.75 : 1) && pointer.x > 30 && pointer.x < 1210)) awake = Math.max(awake, 1.6);
+  const big = awake > 0 ? 1 : 0.62; zoom += (big - zoom) * (calm ? 1 : 1 - Math.exp(-9 * dt)); if (Math.abs(big - zoom) < 0.002) zoom = big;
+  layout(); render(now); hits();
+  requestAnimationFrame(frame);
+}
+
+function layout() {
+  const base = Math.min(1, innerWidth / 1230), cv = $("lienzo"), dpr = devicePixelRatio || 1;
+  S = base * zoom; H = Math.ceil(430 * base); ox = innerWidth / 2 - 610 * S;
+  const w = Math.round(innerWidth * dpr), h = Math.round(H * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.width = innerWidth + "px"; cv.style.height = H + "px"; }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, w, h);
+  ctx.setTransform(dpr * S, 0, 0, dpr * S, dpr * ox, dpr * H);
+  $("mundo").style.transform = `translate(${ox}px, ${innerHeight}px) scale(${S})`;
+}
+const world = (e) => ({ x: (e.clientX - ox) / S, y: (e.clientY - innerHeight) / S });
+
+function render(now) {
+  const c = ctx, l = g.laser, dy = calm ? 0 : shake * 3.5 * Math.sin(now * 70);
+  c.lineCap = c.lineJoin = "round";
+  drawPig(c, shown, bump);
+  drawShelf(c, dy);
+  const goal = l.on ? Math.atan2(l.x - PEN.x, -(l.y - PEN.y)) - Math.PI : 0;
+  penA += (Math.atan2(Math.sin(goal - penA), Math.cos(goal - penA))) * 0.35;
+  if (l.on) { c.save(); c.globalAlpha = 0.5; line(c, `M${PEN.x - 57 * Math.sin(penA)} ${PEN.y + 57 * Math.cos(penA)}L${l.x} ${l.y}`, 2, "#ff3a26"); c.restore(); }
+  drawPen(c, l, penA);
+
+  drawCat(c, v, g.cat.x, CATY + dy - v.jump);
+  g.shelf.map((o, i) => ({ o, i })).filter((q) => q.o).sort((a, b) => b.o.depth - a.o.depth).forEach(({ o, i }) => {
+    const was = slide.get(o.uid) ?? o.depth, d = was + (o.depth - was) * 0.22; slide.set(o.uid, d);
+    const touched = g.cat.slot === i && g.cat.state === "tap" ? 0.07 * g.cat.side * Math.min(1, g.cat.at / 0.2) : 0;
+    c.save(); c.translate(slotX(i), baseY(d) + dy); c.scale(1.06 - 0.05 * d, 1.06 - 0.05 * d); c.rotate(touched + (d - o.depth) * 0.12); drawItem(c, o.id); c.restore();
+  });
+  g.shelf.forEach((o, i) => { if (o) { const gold = ripe(o) >= 1; if (gold && !o.rang) { o.rang = true; pops[i] = 1; } pops[i] *= 0.9; drawTag(c, i, o, dy, pops[i]); } });
+  drawArms(c, v, g.cat.x, CATY + dy - v.jump);
+  drawBox(c, g, held?.id);
+
+  if (held) {
+    const w = held.spot;
+    if (w) { // Dónde va a quedar
+      c.save(); c.globalAlpha = 0.6; c.translate(slotX(w.slot), baseY(w.depth)); c.scale(1.06 - 0.05 * w.depth, 1.06 - 0.05 * w.depth); drawItem(c, held.id); c.restore();
+      text(c, ["Al borde: 1 empujón", "En medio: 2 empujones", "Al fondo: 3 empujones"][w.depth], slotX(w.slot), BOARD.y + 58, 19, INK, 6);
+    } else { c.save(); c.translate(held.x, held.y + ITEMS[held.id].h * 0.5); drawItem(c, held.id); c.restore(); }
+  }
+  for (const o of falling) { const h = ITEMS[o.id].h / 2; c.save(); c.translate(o.x, o.y - h); c.rotate(o.r); c.translate(0, h); c.scale(1.06, 1.06); drawItem(c, o.id); c.restore(); }
+  for (const b of bits) { c.save(); c.globalAlpha = Math.min(1, b.life); c.translate(b.x, b.y); c.rotate(b.r); drawBit(c, b); c.restore(); }
+  for (const f of floats) { const up = 46 * (1 - Math.exp(-3 * f.t)); c.save(); c.globalAlpha = Math.min(1, (1.7 - f.t) * 3); text(c, f.text, f.x, f.y - up, f.small ? 18 : f.gold ? 36 : 27, INK, 8); if (f.sub) text(c, f.sub, f.x, f.y - up + 26, 17, INK, 6); c.restore(); }
+  if (l.on) { oval(c, l.x, l.y, 13, 13, "#ff3a2633"); oval(c, l.x, l.y, 8, 8, "#ff3a2688"); oval(c, l.x, l.y, 5, 5, "#fff"); oval(c, l.x, l.y, 4, 4, "#ff1f0a"); }
+}
+
+/* ================================================================== Manos */
+const cosas = Array.from({ length: SLOTS }, (_, i) => { const b = Object.assign(document.createElement("button"), { className: "cosa", type: "button" }); b.onclick = () => { if (shove(g, i)) sound.tap(); }; $("mundo").insertBefore(b, $("nota")); return b; });
+const cajas = IDS.map((id) => { const b = Object.assign(document.createElement("button"), { className: "caja", type: "button" }); $("mundo").insertBefore(b, $("nota")); return b; });
+const put = (el, x, y, w, h) => { const s = `left:${Math.round(x)}px;top:${Math.round(y)}px;width:${w}px;height:${h}px`; if (el.dataset.s !== s) { el.dataset.s = s; el.style.cssText = s; } };
+function hits() {
+  const loaf = g.cat.state === "sleep";
+  put($("gato"), g.cat.x - 46, CATY - (loaf ? 62 : 142), 92, loaf ? 64 : 140);
+  put($("puntero"), PEN.x - 22, PEN.y - 20, 44, 86);
+  g.shelf.forEach((o, i) => {
+    const b = cosas[i]; b.hidden = !o;
+    if (o) { put(b, slotX(i) - 32, baseY(o.depth) - ITEMS[o.id].h - 2, 64, ITEMS[o.id].h + 26 + o.depth * 9); const s = `Empujar hacia dentro: ${ITEMS[o.id].name}`; if (b.ariaLabel !== s) b.ariaLabel = s; }
+  });
+  IDS.forEach((id, i) => { put(cajas[i], boxX(i) - 23, BOX.top - ITEMS[id].h * 0.52, 46, ITEMS[id].h * 0.52 + 38); const off = String(g.money < ITEMS[id].price); if (cajas[i].getAttribute("aria-disabled") !== off) cajas[i].setAttribute("aria-disabled", off); });
+}
+
+function lights(on) {
+  g.laser.on = on && g.laser.power > 0.15;
+  if (!g.laser.on) sticky = false;
+  $("tapa").hidden = !g.laser.on && !held; $("tapa").classList.toggle("luz", g.laser.on);
+}
+const aim = (e) => { const p = world(e); g.laser.x = p.x; g.laser.y = p.y; };
+$("puntero").addEventListener("pointerdown", (e) => { e.preventDefault(); wakeAudio(); aim(e); lights(true); press = { t: performance.now(), x: e.clientX, y: e.clientY, pen: true }; });
+$("puntero").addEventListener("click", (e) => { if (e.detail === 0) { g.laser.x = 555; g.laser.y = BOARD.y - 30; lights(!g.laser.on); sticky = g.laser.on; } });
+let press = null;
+
+IDS.forEach((id, i) => {
+  const b = cajas[i];
+  b.addEventListener("pointerdown", (e) => { e.preventDefault(); wakeAudio(); if (g.money < ITEMS[id].price) return; const p = world(e); held = { id, ...p, spot: null }; press = { t: performance.now(), x: e.clientX, y: e.clientY, id }; $("rotulo").hidden = true; lights(false); });
+  b.addEventListener("click", (e) => { if (e.detail === 0) placeAnywhere(id); });
+  const tip = () => { hover = id; const r = $("rotulo"), can = g.money >= ITEMS[id].price, known = g.seen >= ITEMS[id].price; r.innerHTML = ""; r.append(known ? ITEMS[id].name : "Algo más caro"); const s = document.createElement("span"); s.textContent = known ? (can ? ITEMS[id].rule : `${ITEMS[id].rule} Te faltan ${num(ITEMS[id].price - g.money)}.`) : `Junta ${num(ITEMS[id].price)} para ver qué es.`; r.append(s); r.style.cssText = `right:auto;left:${Math.min(boxX(i) - 90, 985)}px;bottom:${176}px`; r.hidden = false; };
+  b.addEventListener("pointerenter", tip); b.addEventListener("focus", tip);
+  for (const n of ["pointerleave", "blur"]) b.addEventListener(n, () => { hover = null; $("rotulo").hidden = true; });
+});
+function placeAnywhere(id) { const s = g.shelf.findIndex((o) => !o); if (buy(g, id, s, 1)) { shown = Math.min(shown, g.money); sound.place(); } }
+function spotAt(p) {
+  if (p.x < BOARD.x0 - 10 || p.x > BOARD.x1 + 10 || p.y < BOARD.y - 170 || p.y > BOARD.y + 60) return null;
+  const free = g.shelf.map((o, i) => (o ? -1 : i)).filter((i) => i >= 0); if (!free.length) return null;
+  const slot = free.reduce((a, b) => (Math.abs(slotX(b) - p.x) < Math.abs(slotX(a) - p.x) ? b : a));
+  return Math.abs(slotX(slot) - p.x) > 62 ? null : { slot, depth: p.y > BOARD.y - 14 ? 0 : p.y > BOARD.y - 56 ? 1 : 2 };
+}
+
+addEventListener("pointermove", (e) => {
+  pointer = { ...world(e), inside: true };
+  if (g.laser.on) aim(e);
+  if (held) { const p = world(e); held.x = p.x; held.y = p.y; held.spot = spotAt(p); }
+});
+document.documentElement.addEventListener("pointerleave", () => (pointer.inside = false));
+addEventListener("pointerup", (e) => {
+  const click = press && performance.now() - press.t < 280 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 7;
+  if (held) {
+    if (click) placeAnywhere(held.id);
+    else if (held.spot && buy(g, held.id, held.spot.slot, held.spot.depth)) { shown = Math.min(shown, g.money); sound.place(); }
+    held = null; $("tapa").hidden = true;
+  } else if (press?.pen) { if (click) sticky = true; else lights(false); }
+  press = null;
+});
+addEventListener("pointercancel", () => { held = null; press = null; lights(false); });
+$("tapa").addEventListener("pointerdown", (e) => { e.preventDefault(); if (sticky) lights(false); });
+addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { held = null; lights(false); }
+  const d = { ArrowLeft: [-22, 0], ArrowRight: [22, 0], ArrowUp: [0, -18], ArrowDown: [0, 18] }[e.key];
+  if (d && sticky) { e.preventDefault(); g.laser.x = clamp(g.laser.x + d[0], 200, 910); g.laser.y = clamp(g.laser.y + d[1], -400, -10); }
+});
+$("gato").addEventListener("click", () => { wakeAudio(); if (pet(g)) { petted = 2; sound.purr(); } });
+function wakeAudio() { audio ??= new AudioContext(); if (audio.state === "suspended") audio.resume(); }
+addEventListener("pointerdown", wakeAudio);
+
+/* ================================================================== Mandos */
+const pressed = (attr, value) => document.querySelectorAll(`[data-${attr}]`).forEach((b) => b.setAttribute("aria-pressed", b.dataset[attr] === value));
+document.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => { g.mood = b.dataset.cat; pressed("cat", g.mood); }));
+document.querySelectorAll("[data-dark]").forEach((b) => (b.onclick = () => { document.body.classList.toggle("oscuro", !!b.dataset.dark); pressed("dark", b.dataset.dark); }));
+document.querySelectorAll("[data-size]").forEach((b) => (b.onclick = () => { shrink = !!b.dataset.size; pressed("size", b.dataset.size); }));
+$("rico").onclick = () => { g.money += 1000; };
+$("maduro").onclick = () => { for (const o of g.shelf) if (o) o.age = ITEMS[o.id].time; };
+$("sonido").onclick = () => { loud = !loud; $("sonido").setAttribute("aria-pressed", loud); };
+$("again").onclick = () => start();
+$("sonido").setAttribute("aria-pressed", loud); pressed("cat", "travieso"); pressed("dark", ""); pressed("size", "1");
+
+g = newGame(); start("travieso");
+["copa", "taza", "reloj", "jarron"].forEach((id, i) => setTimeout(cutsOf, 500 + 250 * i, id));
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

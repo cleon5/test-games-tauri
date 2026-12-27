@@ -1,0 +1,119 @@
+/* Una etiqueta de cerillas impresa a tres tintas sobre papel. La tinta azul oscura hace de negro. */
+:root {
+  --yellow: #f7c52b; --red: #dc3425; --ink: #182246; --paper: #fffdf5;
+  --board: #cdc7ba; --board-dark: #a39c8d;
+  --print: "Franklin Gothic Medium", "Arial Narrow", Arial, sans-serif;
+  color-scheme: light;
+  font: 15px/1.35 var(--print);
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; }
+body { color: var(--ink); user-select: none; cursor: default; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+svg { display: block; overflow: visible; }
+:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+#spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* La mesa mide siempre lo mismo; `--fit` la encoge en pantallas muy bajas. */
+#app { position: relative; width: 900px; height: 560px; transform: scale(var(--fit, 1)); transform-origin: 0 0; touch-action: none; }
+#app.mini { width: 150px; height: 145px; transform: none; }
+#app.mini .panel-only, #app:not(.mini) .mini-only, [hidden], .away { display: none !important; }
+#app > *, #stage > * { position: absolute; }
+
+/* Sin `z-index` ni `transform` al estar abierta: así lo que arrastras pasa por encima de la funda. */
+#stage { left: 60px; top: 100px; width: 830px; height: 452px; pointer-events: none; }
+#app.mini #stage { left: -217px; top: -8px; transform: scale(0.44); transform-origin: 0 0; }
+#stage.holding, #stage.holding * { cursor: grabbing !important; }
+
+#mouth { left: 0; top: 31px; width: 594px; height: 296px; overflow: hidden; pointer-events: none; }
+#drawer { position: absolute; right: 0; top: 0; height: 287px; border: 9px solid var(--board); border-right: 0; box-shadow: -4px 5px 0 #0003; pointer-events: auto; transition: transform 0.32s cubic-bezier(0.3, 0.9, 0.3, 1); }
+#drawer::before { content: ""; position: absolute; inset: -9px 0 -9px -9px; border: 2.5px solid var(--board-dark); border-right: 0; pointer-events: none; }
+#app.mini #drawer { transform: translateX(var(--tuck, 300px)); transition: none; pointer-events: none; }
+#clip { position: absolute; inset: 0; overflow: hidden; }
+#space { position: absolute; left: 0; top: 0; width: 561px; height: 269px; cursor: grab; }
+#space:focus-visible { outline-offset: -3px; box-shadow: none; }
+#shade { position: absolute; right: 0; top: 0; width: 9px; height: 100%; background: #18224666; pointer-events: none; }
+#pull { left: 0; top: 0; width: 30px; height: 84px; cursor: ew-resize; }
+
+#sleeve { left: 590px; top: 22px; width: 232px; height: 318px; pointer-events: none; }
+#close { left: 650px; top: 122px; width: 232px; height: 318px; cursor: grab; }
+#open { inset: 0; width: 150px; height: 145px; cursor: grab; }
+#open:focus-visible { outline-offset: -4px; }
+#sleeve text { font-family: var(--print); fill: var(--ink); }
+#sleeve .num { font-size: 17.5px; text-anchor: end; font-variant-numeric: tabular-nums; }
+#sleeve .name { font-size: 15px; }
+#sleeve .bump { animation: bump 0.3s; }
+@keyframes bump { 40% { fill: var(--red); } }
+
+/* Cosas sobre la mesa. `translate` las coloca; las animaciones usan `transform` para no estorbarle. */
+.thing, .ticket, .gap, .carried, #ring, #flag, #note { left: 0; top: 0; }
+.thing, .ticket, #pull { pointer-events: auto; }
+.thing { z-index: 3; cursor: grab; touch-action: none; }
+.thing[data-id="tiza"], .thing[data-id="color"] { cursor: pointer; }
+.thing.home { transition: translate 0.28s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.thing.lift { z-index: 6; rotate: -24deg; }
+.thing.arrive, .ticket.arrive { animation: arrive 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
+@keyframes arrive { from { transform: translateY(90px); opacity: 0; } }
+.cut { filter: drop-shadow(3px 4px 0 #0003); }
+.gone { visibility: hidden; }
+#app.mini .thing, #app.mini .ticket, #app.mini .gap, #app.mini .carried { display: none; }
+
+.thing[data-id="cerilla"] { width: 66px; height: 92px; }
+.thing[data-id="cerilla"] svg { position: absolute; top: 0; transform-origin: 7px 10px; }
+.thing[data-id="cerilla"] svg:nth-child(1) { left: 0; rotate: -5deg; }
+.thing[data-id="cerilla"] svg:nth-child(2) { left: 17px; rotate: 3deg; }
+.thing[data-id="cerilla"] svg:nth-child(3) { left: 34px; rotate: -2deg; }
+.thing[data-id="cerilla"] svg:nth-child(4) { left: 51px; rotate: 6deg; }
+.thing[data-id="chincheta"] svg { position: absolute; top: 0; }
+.thing[data-id="chincheta"] svg:nth-child(1) { left: 14px; }
+.thing[data-id="chincheta"] svg:nth-child(2) { left: 32px; top: 3px; rotate: 9deg; }
+.thing[data-id="chincheta"] svg:nth-child(3) { left: -3px; top: 4px; rotate: -10deg; }
+.thing .ghost { opacity: 0.55; }
+.thing.inside svg { visibility: hidden; }
+.thing[data-id="lupa"] { z-index: 4; }
+.thing[data-id="lupa"] svg:first-child { position: relative; z-index: 1; }
+#lens { position: absolute; left: 7px; top: 7px; width: 82px; height: 82px; border-radius: 50%; }
+.shine { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+
+.carried { z-index: 7; pointer-events: none; }
+.flame { visibility: hidden; }
+.carried.lit .flame { visibility: visible; }
+.carried.spent { opacity: 0; transition: opacity 0.7s 0.5s; }
+
+/* El hueco que dejan en la mesa el imán y la lupa. */
+.gap { z-index: 1; pointer-events: none; visibility: hidden; opacity: 0.45; }
+/* Un gris medio: se ve igual sobre un escritorio claro que sobre uno oscuro. */
+.gap path { fill: #6d7484; }
+.gap.on { visibility: visible; }
+
+.ticket { z-index: 4; width: 84px; height: 25px; }
+.ticket .bg { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; }
+.ticket text { font: 15px var(--print); text-anchor: middle; fill: #5d6276; font-variant-numeric: tabular-nums; }
+.ticket .glyph { fill: #6d7285; }
+.ticket.can .bg { fill: var(--yellow); }
+.ticket.can text, .ticket.can .glyph { fill: var(--ink); }
+.ticket.can:hover .bg { fill: #ffdc62; }
+.ticket.top .glyph { visibility: hidden; }
+.ticket.bought { animation: tear 0.25s; }
+.ticket.shake { animation: shake 0.18s; }
+@keyframes tear { 50% { transform: translateY(6px) rotate(-7deg); } }
+@keyframes shake { 33% { transform: translateX(-4px); } 66% { transform: translateX(4px); } }
+
+#ring { z-index: 6; border: 2px dashed var(--paper); border-radius: 50%; pointer-events: none; opacity: 0; }
+#ring.on { opacity: 1; }
+#flag, #note { z-index: 8; pointer-events: none; opacity: 0; transition: opacity 0.12s; background: var(--paper); }
+#flag { padding: 1px 8px 2px; border: 1.5px solid var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+#flag.hot { background: var(--yellow); }
+#flag.on, #note.on { opacity: 1; }
+#note { width: 264px; padding: 4px 10px 6px; border-left: 6px solid var(--red); font-size: 14.5px; line-height: 1.25; }
+#note b { font-weight: 400; color: #b3261a; }
+#note i { font-style: normal; color: #5d6276; }
+
+#over { left: 0; top: 0; width: 900px; height: 560px; z-index: 5; pointer-events: none; }
+#notice { z-index: 9; left: 616px; top: 12px; width: 266px; padding: 6px 12px 8px; text-align: left; font-size: 14.5px; line-height: 1.25; background: var(--paper); border: 1.5px solid var(--ink); }
+#app.mini #notice { left: 3px; top: auto; bottom: 6px; width: auto; max-width: 144px; padding: 0 6px 1px; font-size: 13px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition-duration: 0.01s !important; }
+}

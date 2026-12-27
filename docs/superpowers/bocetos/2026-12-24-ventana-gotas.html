@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto: la ventana de Gotas</title>
+<style>
+  :root { --cherry: #9b2f35; --cherry-lit: #bd4a48; --cherry-dark: #6d1f28; --tile: #dfe6e2; --tile-dark: #aebbb7; --enamel: #2d5aa0; --mustard: #e3ad33; --iron: #2c3438; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: #66757a; font-family: "Franklin Gothic Medium", "Arial Narrow", sans-serif; color: var(--iron); display: grid; place-content: center; justify-items: center; gap: 10px; user-select: none; }
+  button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid #ffd75e; outline-offset: 3px; }
+  #stage { position: relative; width: 790px; height: 590px; }
+  #stage svg { display: block; overflow: visible; }
+  #rod { position: absolute; left: 0; top: 0; }
+  #frame { position: absolute; left: 119px; top: 26px; width: 552px; height: 376px; padding: 0; cursor: pointer; background: var(--cherry); border-radius: 5px; box-shadow: inset 0 3px 0 var(--cherry-lit), inset 3px 0 0 var(--cherry-lit), inset 0 -4px 0 var(--cherry-dark), inset -3px 0 0 var(--cherry-dark); }
+  #wood { position: absolute; left: 119px; top: 26px; pointer-events: none; }
+  #frame.knock, #frame.knock + #wood { animation: knock .32s; }
+  @keyframes knock { 20% { transform: translate(-3px, 2px); } 50% { transform: translate(3px, -1px); } 75% { transform: translate(-1px, 1px); } }
+  #glass { position: absolute; left: 135px; top: 42px; width: 520px; height: 344px; touch-action: none; cursor: crosshair; box-shadow: 0 0 0 3px var(--cherry-dark); }
+  #glass.over { cursor: grab; } #glass.hold { cursor: grabbing; }
+  #blind { position: absolute; left: 135px; top: 42px; width: 520px; height: 344px; overflow: hidden; pointer-events: none; }
+  #sill { position: absolute; left: 0; top: 498px; }
+  #pots, #fall { position: absolute; inset: 0; pointer-events: none; }
+  .pot { position: absolute; top: 412px; width: 110px; height: 104px; transition: transform .38s cubic-bezier(.3,1.5,.6,1); }
+  .pot.out { transform: translateY(130px) rotate(14deg); opacity: 0; transition: transform .3s ease-in, opacity .3s; }
+  .pot.in { transform: translateY(-34px); opacity: 0; transition: none; }
+  .pot .plant { transition: transform .8s; transform-origin: 55px 62px; }
+  .fall { position: absolute; border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%; background: #bfe0e6; box-shadow: inset -2px -2px 0 #7fb2c0; }
+  .thing { position: absolute; text-align: center; transition: transform .15s; }
+  .thing:hover { transform: translateY(-3px); } .thing.hang:hover { transform: rotate(3deg); }
+  .thing.hang { transform-origin: 50% 0; }
+  .tape { position: relative; display: inline-block; margin-top: 2px; padding: 2px 6px 3px; background: var(--enamel); color: #fff; font-size: 13px; line-height: 1.15; box-shadow: inset 0 1px 0 #6f94cb, inset 0 -1px 0 #1c3b70; white-space: nowrap; }
+  .tape b { display: block; font-weight: 400; font-size: 14px; }
+  .thing.cant .tape { background: #56666c; box-shadow: inset 0 1px 0 #7d8b90, inset 0 -1px 0 #3a474c; }
+  #says { position: absolute; left: 0; right: 0; top: 548px; height: 34px; text-align: center; color: #fff; font-size: 16px; }
+  #cord { position: absolute; left: 676px; top: 18px; width: 26px; height: 170px; } #cord:hover svg { transform: translateY(6px); }
+  .mini #sill, .mini .thing, .mini #pots, .mini #says, .mini #rod, .mini #fall { display: none; }
+  .mini #stage { transform: scale(.36); transform-origin: 50% 50%; }
+  #bench { display: flex; gap: 18px; color: #e9efee; font-size: 14px; align-items: baseline; }
+  #bench button { text-decoration: underline; text-underline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<div id="stage">
+  <svg id="rod" width="790" height="26" aria-hidden="true"><path d="M14 11h762" stroke="#b98a35" stroke-width="7" stroke-linecap="round"/><path d="M14 9.500h762" stroke="#e8c479" stroke-width="2" stroke-linecap="round"/><circle cx="10" cy="11" r="8" fill="#b98a35"/><circle cx="780" cy="11" r="8" fill="#b98a35"/><path d="M160 11v18M630 11v18" stroke="#2c3438" stroke-width="6"/></svg>
+  <button id="frame" type="button" aria-label="Golpear el marco: hace caer las gotas grandes"></button>
+  <svg id="wood" width="552" height="376" aria-hidden="true"><path d="M0 0l16 16M552 0l-16 16M0 376l16-16M552 376l-16-16" stroke="#6d1f28" stroke-width="1.500"/><path d="M38 0h26l-5 5-9-2-6 4zM552 288v30l-6-4 2-11-5-7zM0 214l5 4-1 13-4 5zM402 376l5-5 13 2 5-3 6 6z" fill="#c9a77c"/><path d="M258 361h36v9h-36z" fill="#b98a35"/><path d="M272 353h8v20h-8z" fill="#e3ad33"/></svg>
+  <canvas id="glass" width="520" height="344" aria-label="Cristal empañado"></canvas>
+  <div id="blind"></div>
+  <button id="cord" type="button" aria-label="Recoger la ventana"><svg width="26" height="170" viewBox="0 0 26 170"><path d="M13 0v140" stroke="#efe6d2" stroke-width="2.500"/><circle cx="13" cy="152" r="9" fill="none" stroke="#e3ad33" stroke-width="5"/></svg></button>
+  <svg id="sill" width="790" height="46" aria-hidden="true"><path d="M6 8h778v26H6z" fill="#dfe6e2"/><path d="M6 30h778v10H6z" fill="#aebbb7"/><g stroke="#aebbb7" stroke-width="2"><path d="M84 8v32M162 8v32M240 8v32M318 8v32M396 8v32M474 8v32M552 8v32M630 8v32M708 8v32"/></g><path d="M262 9l14 11-9 9" fill="none" stroke="#8b9a96" stroke-width="1.200"/></svg>
+  <div id="pots"></div><div id="fall"></div>
+  <p id="says" role="status"></p>
+</div>
+<div id="bench"><span>Boceto. Los números son de mentira.</span><button id="gift" type="button">Dame agua</button><button id="again" type="button">Empezar de nuevo</button></div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const W = 520, H = 344;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+/* ---------- Letra propia, de un solo trazo, como con el dedo ---------- */
+// Línea base en 0, altura de la x en -10, ascendentes en -17.
+const RING = "a4 5 0 1 0-8 0a4 5 0 1 0 8 0";
+const GLYPHS = {
+  a: [9, "M8-5" + RING + "M8-10V0"], b: [9, "M0-17V0M8-5" + RING], c: [8, "M7-8.500a4.500 5 0 1 0 0 7"], d: [9, "M8-5" + RING + "M8-17V0"], e: [8.500, "M0-5.500H8a4 5 0 1 0-1.500 4.500"],
+  f: [6, "M6-16.500q-4-1.500-4 3V0M-.500-9.500H5.500"], g: [9, "M8-5" + RING + "M8-10V2q0 4-4 4-3 0-4-2"], h: [8, "M0-17V0M0-6q1-4 4-4t3.500 4V0"], i: [1.500, "M.500-10V0M.500-14.500v.100"], j: [3, "M2.500-10V3q0 3-3.500 3M2.500-14.500v.100"],
+  l: [2.500, "M0-17V-2.500Q0 0 2.500 0"], m: [13, "M0-10V0M0-6q1-4 3.500-4T6.500-6V0M6.500-6q1-4 3.500-4T13-6V0"], n: [8, "M0-10V0M0-6q1-4 4-4t3.500 4V0"], o: [9, "M8-5" + RING], p: [9, "M0-10V6M8-5" + RING], q: [9, "M8-5" + RING + "M8-10V6"],
+  r: [5.500, "M0-10V0M0-5.500q1-4.500 5-4.500"], s: [7, "M6.500-8.500Q5.500-10 3.500-10 .500-10 .500-7.700.500-5.600 3.500-5 7-4.400 7-2.300 7 0 3.700 0 1 0 0-1.800"], t: [6, "M2.500-15V-2.500Q2.500 0 5.500-.500M-.500-10H5.500"], u: [8, "M0-10V-4q0 4 3.500 4t4-4M7.500-10V0"], v: [8, "M0-10L4 0 8-10"], x: [7.500, "M0-10L7.500 0M7.500-10L0 0"], y: [8, "M0-10L4-.500M8-10L3 6"], z: [7.500, "M0-10H7L0 0H7.500"], "ó": [9, "M8-5" + RING + "M4-13L7-17"], "á": [9, "M8-5" + RING + "M8-10V0M4-13L7-17"],
+  0: [10, "M9-8.500a4.500 8 0 1 0-9 0a4.500 8 0 1 0 9 0"], 1: [5, "M0-13L4.500-17V0"], 2: [9.500, "M.500-13.500Q1-17 5-17q4 0 4 4 0 3-9 13H9.500"], 3: [9, "M.500-15.500Q2-17 4.500-17 8.500-17 8.500-13 8.500-9.500 3.500-9.500 9-9.500 9-4.800 9 0 4.500 0 1 0 0-2.500"], 4: [10, "M7.500 0V-17L0-5H10"], 5: [9, "M8.500-17H1.500L.800-9.800Q2.500-11 4.800-11 9-11 9-5.500 9 0 4.500 0 1.500 0 0-2"], 6: [9, "M8-16.500Q0-15 0-5.500 0 0 4.500 0 9 0 9-5 9-9.500 4.800-9.500 1-9.500 0-5.500"], 7: [9, "M0-17H9L3 0"], 8: [9, "M4.500-9.500a3.700 3.750 0 1 1 .010 0a4.500 4.750 0 1 1-.010 0"], 9: [9, "M8.500-12.500a4.200 4.500 0 1 0-8.400 0a4.200 4.500 0 1 0 8.400 0Q8.500-3 3 0"],
+  K: [9, "M0-17V0M8.500-17L0-7M3-10L9 0"], M: [13, "M0 0V-17L6.500-5 13-17V0"], ",": [4.500, "M3.500-1.500L.500 5"], "+": [9, "M4.500-12V-3M0-7.500H9"], "×": [8, "M.500-11L7.500-4M7.500-11L.500-4"], " ": [5, ""],
+};
+for (const g of Object.values(GLYPHS)) g[1] = new Path2D(g[1]);
+function writeFinger(ctx, text, x, y, size, width, done = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(size / 17, size / 17); ctx.lineWidth = width * 17 / size; ctx.lineCap = ctx.lineJoin = "round";
+  const shown = Math.ceil(text.length * done);
+  [...text].slice(0, shown).forEach((ch, i) => { const g = GLYPHS[ch]; if (!g) return; ctx.save(); ctx.translate(0, Math.sin(i * 2.3) * .7); ctx.rotate(Math.sin(i * 1.7) * .035); ctx.stroke(g[1]); ctx.restore(); ctx.translate(g[0] + 4.4, 0); });
+  ctx.restore();
+}
+const fingerWidth = (text, size) => [...text].reduce((w, ch) => w + (GLYPHS[ch]?.[0] ?? 0) + 4.4, -4.4) * size / 17;
+const say = (n) => { for (const [k, s] of [[1e9, "M"], [1e6, "M"], [1e3, "K"]]) if (n >= k) return (n / (s === "M" ? 1e6 : k)).toFixed(1).replace(".", ",").replace(",0", "") + s; return String(Math.floor(n)); };
+
+/* ---------- Reglas del boceto ---------- */
+const THINGS = {
+  tetera: { name: "Tetera", base: 30, grow: 1.6, max: 9, does: "Más vaho: caen más gotas" },
+  guante: { name: "Guante", base: 80, grow: 3, max: 4, does: "Tu dedo sostiene gotas más gordas" },
+  trapo: { name: "Trapo", base: 150, grow: 5, max: 3, does: "Un camino más en el vaho" },
+  aire: { name: "Ventilador", base: 60, grow: 2.2, max: 5, does: "Sopla al cacharro lo que caería fuera" },
+  embudo: { name: "Embudo", base: 120, grow: 1.9, max: 8, does: "Cada gota da un 20 % más" },
+  vela: { name: "Vela", base: 900, grow: 8, max: 3, does: "Cristal encerado: cada gota trae el doble de agua" },
+  gafas: { name: "Gafas", base: 400, grow: 4, max: 6, does: "Cabe más cristal y llueve más. En el boceto, solo llueve más" },
+};
+const SLIDE = 16, SPEED = 95, MAX_DROPS = 170, PATH_LENGTH = 2 * H, KNOCK_S = 40;
+const radius = (v) => v <= SLIDE ? 8.500 * Math.cbrt(v) : 21.400 + 4.200 * Math.log2(v / SLIDE);
+const bonus = (chain) => 1 + .3 * Math.sqrt(chain);
+/** Arriba no nacen gotas: ahí se escribe con el dedo. */
+const DRY = 84;
+const POTS = ["olla", "lata", "taza", "bota", "maceta", "regadera"];
+const PLACES = [144, 272, 400, 536];
+let G;
+function fresh() {
+  G = { water: 0, total: 0, levels: { tetera: 0, guante: 0, trapo: 0, aire: 0, embudo: 0, vela: 0, gafas: 0 }, drops: [], paths: [], drawing: null, hold: null, knock: 0, pots: [], time: 0, rain: 0, filled: 0, misses: 0, lesson: 0, sayings: [] };
+  for (let i = 0; i < 70; i++) born(rnd(8, W - 8), rnd(90, H - 12), rnd(.6, 2.500));
+  $("pots").replaceChildren(); PLACES.forEach((x, i) => putPot(i, ["olla", "maceta", "lata", "taza"][i]));
+}
+const born = (x, y, v = 1) => G.drops.push({ x, y, v, chain: 1, sx: 0, sy: 0, wob: rnd(0, 7), squash: rnd(.9, 1.12), sliding: false, on: null, age: 0 });
+const holdLimit = () => 60 * 1.8 ** G.levels.guante;
+const pathsAllowed = () => 1 + G.levels.trapo;
+const priceOf = (id) => { const t = THINGS[id], n = G.levels[id]; return n >= t.max ? null : Math.ceil(t.base * t.grow ** n); };
+
+function step(dt) {
+  G.time += dt; G.knock = Math.max(0, G.knock - dt);
+  G.rain += dt * 5 * (1 + .5 * G.levels.tetera) * 1.2 ** G.levels.gafas;
+  while (G.rain > 1) { G.rain--; if (G.drops.length < MAX_DROPS) born(rnd(8, W - 8), rnd(DRY, H - 14), 1); else pick(G.drops).v++; }
+  for (const d of G.drops) {
+    d.age += dt;
+    if (d === G.hold) continue;
+    if (!d.sliding && d.v >= SLIDE) d.sliding = true;
+    if (!d.sliding) continue;
+    const go = SPEED * dt * (1 + Math.min(1, d.v / 200));
+    if (d.on) follow(d, go); else { d.y += go; d.x = clamp(d.x + Math.sin(d.y / 17 + d.wob) * 14 * dt, 6, W - 6); enter(d); }
+  }
+  join();
+  for (const d of G.drops) if (d.y > H + 4 && d !== G.hold) leave(d);
+  G.drops = G.drops.filter((d) => !d.gone);
+  const h = G.hold;
+  if (h && h.v > holdLimit()) { G.hold = null; h.sliding = true; tell("¡Se te escapó! Pesaba demasiado"); }
+}
+/** Se unen las que se tocan; se queda la que baja, la que llevas o la mayor. */
+function join() {
+  const cell = 46, grid = new Map(), key = (x, y) => Math.floor(x / cell) + 99 * Math.floor(y / cell);
+  for (const d of G.drops) { const k = key(d.x, d.y); (grid.get(k) ?? grid.set(k, []).get(k)).push(d); }
+  const weight = (d) => (d === G.hold ? 1e9 : 0) + (d.sliding ? 1e6 : 0) + d.v;
+  for (const a of G.drops) {
+    if (a.gone) continue;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const b of grid.get(key(a.x + i * cell, a.y + j * cell)) ?? []) {
+      if (b === a || b.gone || a.gone || weight(b) > weight(a)) continue;
+      const reach = (radius(a.v) + radius(b.v)) * .82;
+      if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 > reach * reach) continue;
+      if (a !== G.hold && !a.sliding) { a.x += (b.x - a.x) * b.v / (a.v + b.v); a.y += (b.y - a.y) * b.v / (a.v + b.v); }
+      a.v += b.v; a.chain += b.chain; a.sx = .25; b.gone = true;
+    }
+  }
+}
+function enter(d) {
+  for (const p of G.paths) for (let i = 0; i < p.length - 1; i++) if (p[i].y >= d.y && Math.hypot(p[i].x - d.x, p[i].y - d.y) < radius(d.v) * .6 + 5) { d.on = { p, i }; return; }
+}
+function follow(d, go) {
+  const { p } = d.on;
+  while (go > 0) {
+    const to = p[d.on.i + 1]; if (!to) { d.on = null; d.y += go; return; }
+    const gap = Math.hypot(to.x - d.x, to.y - d.y);
+    if (gap > go) { d.x += (to.x - d.x) / gap * go; d.y += (to.y - d.y) / gap * go; return; }
+    d.x = to.x; d.y = to.y; d.on.i++; go -= gap;
+  }
+}
+function leave(d) {
+  d.gone = true;
+  const into = (sx) => PLACES.findIndex((x) => sx > x + 4 && sx < x + 106);
+  let sx = 135 + d.x, at = into(sx);
+  if (at < 0 && Math.random() < .2 * G.levels.aire) { sx = PLACES.map((x) => x + 55).sort((a, b) => Math.abs(a - sx) - Math.abs(b - sx))[0]; at = into(sx); }
+  const pot = G.pots[at];
+  const worth = d.v * bonus(d.chain) * (1 + .2 * G.levels.embudo) * 2 ** G.levels.vela;
+  dropFall(sx, radius(d.v), pot ? 442 : 494, () => {
+    if (!pot || pot.busy) { G.misses++; earn(worth / 2); return; }
+    earn(worth * (pot.kind === "maceta" ? 2 : 1)); pot.has += d.v; if (d.chain > 45) tell(`Cadena de ${Math.round(d.chain)}: +${say(worth)} litros`);
+    drawPot(pot); if (pot.has >= pot.cap) fullPot(at);
+  });
+}
+const earn = (n) => { G.water += n; G.total += n; };
+function knock() {
+  if (G.knock > 0) return tell(`El cristal aún tiembla. Espera ${Math.ceil(G.knock)} s`);
+  // Las que caen del golpe comparten parte de la cadena.
+  const loose = G.drops.filter((d) => d.v >= 4 && d !== G.hold), n = loose.length, chain = loose.reduce((sum, d) => sum + d.chain, 0);
+  for (const d of loose) { d.sliding = true; d.chain += chain / 12; }
+  if (n) G.knock = KNOCK_S;
+  learned(2); $("frame").classList.remove("knock"); void $("frame").offsetWidth; $("frame").classList.add("knock");
+  tell(n ? `${n} gotas abajo de golpe` : "Aún no hay gotas grandes");
+}
+
+/* ---------- Cacharros ---------- */
+const WATER = (x, w, top, h) => `<rect class="water" x="${x}" y="${top}" width="${w}" height="${h}" fill="#8cc3cf"/>`;
+const POT_ART = {
+  olla: () => `<path d="M17 38h76v42q0 12-12 12H29q-12 0-12-12z" fill="#2d5aa0"/><path d="M25 38v40q0 8 5 10" stroke="#6f94cb" stroke-width="4" fill="none"/><path d="M13 35h84v6H13z" fill="#1c3b70"/><path d="M8 52h9M93 52h9" stroke="#1c3b70" stroke-width="6" stroke-linecap="round"/><path d="M72 66l5 4-3 6" stroke="#16294d" stroke-width="2.500" fill="none"/>`,
+  lata: () => `<path d="M28 30h54v62H28z" fill="#b9c4c6"/><path d="M28 42h54v36H28z" fill="#c8402f"/><path d="M28 34h54M28 86h54" stroke="#8a989b" stroke-width="2"/><circle cx="55" cy="60" r="12" fill="#e3ad33"/><path d="M55 50q-2 4-6 4M55 50q2 4 6 4M55 47v6" stroke="#3f6b3a" stroke-width="2.500" fill="none"/><path d="M76 30l12-10" stroke="#8a989b" stroke-width="4"/>`,
+  taza: () => `<path d="M30 48h46v26q0 18-18 18H48q-18 0-18-18z" fill="#f3f1ea"/><path d="M76 56q16-2 14 11t-17 10" fill="none" stroke="#f3f1ea" stroke-width="7"/><path d="M30 58h46M30 64h46" stroke="#2d5aa0" stroke-width="3"/>`,
+  bota: () => `<path d="M34 16h32v46q22 2 26 16v14H34z" fill="#e3ad33"/><path d="M32 86h62v7H32z" fill="#8a5f14"/><path d="M34 26h32" stroke="#b98a35" stroke-width="5"/><path d="M41 32v44" stroke="#f3d27e" stroke-width="4" stroke-linecap="round"/>`,
+  maceta: (p) => { const up = p.has / p.cap; return `<g class="plant" style="transform:rotate(${(1 - up) * 24}deg)"><path d="M55 62Q56 40 55 20" stroke="#4f7a3f" stroke-width="4" fill="none"/><path d="M55 48q-20 2-24-14 20-2 24 14zM55 40q18 0 22-15-20-1-22 15z" fill="${up > .5 ? "#5c9a48" : "#94934c"}"/>${up > .45 ? `<g fill="#e8662f"><circle cx="48" cy="17" r="7"/><circle cx="62" cy="17" r="7"/><circle cx="55" cy="10" r="7"/><circle cx="55" cy="24" r="7"/></g><circle cx="55" cy="17" r="5" fill="#f3d27e"/>` : `<circle cx="55" cy="18" r="5" fill="#94934c"/>`}</g><path d="M26 58h58v10H26z" fill="#a8532f"/><path d="M31 68h48l-6 24H37z" fill="#c4683d"/>`; },
+  regadera: () => `<path d="M30 46h44v40q0 6-6 6H36q-6 0-6-6z" fill="#5f8f86"/><path d="M74 76l20-34M88 36l12 8" stroke="#5f8f86" stroke-width="7" stroke-linecap="round"/><path d="M32 46q-2-24 20-24t20 24" fill="none" stroke="#41675f" stroke-width="5"/><path d="M37 52v32" stroke="#8fbab2" stroke-width="4" stroke-linecap="round"/>`,
+};
+const CAP = { olla: 170, lata: 90, taza: 60, bota: 120, maceta: 110, regadera: 140 };
+function putPot(i, kind) {
+  const el = document.createElement("div"); el.className = "pot in"; el.style.left = PLACES[i] + "px"; $("pots").append(el);
+  const pot = { kind, el, has: 0, cap: CAP[kind] * (1 + .35 * G.filled), busy: false }; G.pots[i] = pot; drawPot(pot); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove("in")));
+}
+/** El nivel se lee en una regla de cristal pegada al cacharro. */
+function drawPot(p) {
+  const f = clamp(p.has / p.cap, 0, 1);
+  p.el.innerHTML = `<svg width="110" height="104" viewBox="0 0 110 104">${POT_ART[p.kind](p)}<rect x="1" y="44" width="7" height="48" rx="3.500" fill="#eef4f3" opacity=".9"/><rect x="2.500" y="${90.5 - 45 * f}" width="4" height="${45 * f}" rx="2" fill="#2d8fa8"/></svg>`;
+}
+function fullPot(i) {
+  const pot = G.pots[i], prize = pot.cap * (pot.kind === "maceta" ? 3 : 1); pot.busy = true; G.filled++; earn(prize); learned(3);
+  tell({ olla: "Olla llena", lata: "Lata llena", taza: "Taza llena", bota: "Bota llena. ¿De quién era?", maceta: "La planta revive", regadera: "Regadera llena" }[pot.kind] + `: +${say(prize)} litros`);
+  setTimeout(() => { pot.el.classList.add("out"); setTimeout(() => { pot.el.remove(); putPot(i, pick(POTS.filter((k) => !G.pots.some((p) => p.kind === k)))); }, 320); }, 450);
+}
+function dropFall(x, r, to, land) {
+  const el = document.createElement("i"), s = clamp(r * .8, 6, 26); el.className = "fall"; el.style.cssText = `left:${x - s / 2}px;top:390px;width:${s}px;height:${s * 1.35}px`; $("fall").append(el);
+  el.animate([{ transform: "none" }, { transform: `translateY(${to - 390}px)` }], { duration: 230, easing: "ease-in" }).onfinish = () => { el.remove(); land(); };
+}
+
+/* ---------- Lo que cuelga y lo que hay en el alféizar ---------- */
+const THING_ART = {
+  tetera: [`<svg width="96" height="82" viewBox="0 0 96 82"><path d="M18 34q-16 0-12 16t18 14" fill="none" stroke="#2c3438" stroke-width="7"/><path d="M72 44l18-18" stroke="#e3ad33" stroke-width="11" stroke-linecap="round"/><path d="M20 38q4-20 28-20t28 20l4 36q0 6-6 6H22q-6 0-6-6z" fill="#e3ad33"/><path d="M27 40q3-12 14-14" stroke="#f3d27e" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M30 20h36" stroke="#a87a1c" stroke-width="5"/><circle cx="48" cy="12" r="6" fill="#2c3438"/></svg>`, 8, 418, ""],
+  aire: [`<svg width="88" height="86" viewBox="0 0 88 86"><path d="M44 60v18M22 80h44" stroke="#41675f" stroke-width="8" stroke-linecap="round"/><circle cx="44" cy="34" r="31" fill="#cfe0db"/><g class="blades" fill="#5f8f86"><path d="M44 34q-4-26 10-24t-10 24M44 34q25 9 16 19t-16-19M44 34q-21 17-26 4t26-4"/></g><circle cx="44" cy="34" r="31" fill="none" stroke="#41675f" stroke-width="4"/><path d="M44 3v62M13 34h62M22 12l44 44M66 12L22 56" stroke="#41675f" stroke-width="1.500"/><circle cx="44" cy="34" r="6" fill="#c8402f"/></svg>`, 690, 414, ""],
+  guante: [`<svg width="70" height="112" viewBox="0 0 70 112"><path d="M35 0v18" stroke="#efe6d2" stroke-width="2"/><path d="M20 18h30v18H20z" fill="#efe6d2"/><path d="M20 24h30M20 30h30" stroke="#c9bb9a" stroke-width="2"/><path d="M20 36h30l4 34q12-14 16-6t-14 24q0 20-20 20T14 92z" fill="#c8402f"/><path d="M22 54l6 6 6-6 6 6 6-6M20 70l7 6 7-6 7 6 7-6" stroke="#f3f1ea" stroke-width="3" fill="none"/></svg>`, 4, 14, "hang"],
+  trapo: [`<svg width="64" height="100" viewBox="0 0 64 100"><path d="M10 0h44v88l-7 6-8-6-8 6-7-6-7 6-7-6z" fill="#f3f1ea"/><path d="M18 0v90M46 0v90M10 20h44M10 66h44" stroke="#5f8f86" stroke-width="5" opacity=".85"/><path d="M32 4v86" stroke="#cfd6d2" stroke-width="2"/></svg>`, 24, 210, "hang"],
+  embudo: [`<svg width="70" height="92" viewBox="0 0 70 92"><path d="M35 0v20" stroke="#2c3438" stroke-width="2"/><path d="M8 26h54L41 60v28l-11-6V60z" fill="#b9c4c6"/><path d="M5 22h60v7H5z" fill="#8a989b"/><path d="M20 33l12 22" stroke="#eef4f3" stroke-width="4" stroke-linecap="round"/></svg>`, 706, 200, "hang"],
+  vela: [`<svg width="60" height="104" viewBox="0 0 60 104"><path d="M18 30Q18 4 30 4t12 26" fill="none" stroke="#efe6d2" stroke-width="2.500"/><circle cx="30" cy="4" r="3" fill="#2c3438"/><path d="M12 30h12v68q0 5-6 5t-6-5z" fill="#efe6d2"/><path d="M36 30h12v56q0 5-6 5t-6-5z" fill="#efe6d2"/><path d="M15 34v58M39 34v46" stroke="#fffaf0" stroke-width="3" stroke-linecap="round"/><path d="M24 40q3 8 0 14M48 38q3 6 0 11" stroke="#c9bb9a" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`, 712, 14, "hang"],
+  gafas: [`<svg width="76" height="34" viewBox="0 0 76 34"><path d="M4 14Q10 0 22 2M72 14Q66 0 54 2" stroke="#6d1f28" stroke-width="4" fill="none" stroke-linecap="round"/><g fill="#cfe6ea" stroke="#6d1f28" stroke-width="5"><circle cx="20" cy="19" r="12"/><circle cx="56" cy="19" r="12"/></g><path d="M32 17q6-5 12 0" stroke="#6d1f28" stroke-width="4" fill="none"/><path d="M14 16q3-5 8-5M50 16q3-5 8-5" stroke="#fff" stroke-width="2.500" fill="none" stroke-linecap="round"/></svg>`, 704, 338, "hang"],
+};
+for (const [id, [art, x, y, how]] of Object.entries(THING_ART)) {
+  const el = document.createElement("button"); el.type = "button"; el.id = id; el.className = "thing " + how; el.style.cssText = `left:${x}px;top:${y}px`; el.innerHTML = art + `<span class="tape">${THINGS[id].name}<b></b></span>`;
+  el.addEventListener("click", () => { const cost = priceOf(id); if (cost === null) return tell("No da más de sí"); if (G.water < cost) return tell(`Te faltan ${say(cost - G.water)} litros`); G.water -= cost; G.levels[id]++; tell(THINGS[id].does); shop(); });
+  el.addEventListener("pointerenter", () => tell(THINGS[id].does)); $("stage").append(el);
+}
+function shop() { for (const id of Object.keys(THINGS)) { const cost = priceOf(id), el = $(id), text = cost === null ? "al tope" : say(cost) + " l"; if (el.querySelector("b").textContent !== text) el.querySelector("b").textContent = text; el.classList.toggle("cant", cost === null || G.water < cost); } }
+let told = 0; function tell(text) { $("says").textContent = text; told = performance.now(); }
+
+/* ---------- El dedo ---------- */
+const LESSONS = ["arrastra una gota gorda", "dibuja un camino", "da un golpe al marco", ""];
+const learned = (n) => { if (G.lesson === n) { G.lesson++; lessonAt = performance.now(); } }; let lessonAt = 0;
+const glass = $("glass"); let finger = null;
+const spot = (e) => { const r = glass.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; };
+const under = (p) => G.drops.filter((d) => !d.gone && Math.hypot(d.x - p.x, d.y - p.y) < radius(d.v) + 5).sort((a, b) => b.v - a.v)[0];
+glass.addEventListener("pointerdown", (e) => {
+  if (e.button || mini) return; glass.setPointerCapture(e.pointerId); finger = spot(e); const d = under(finger);
+  if (d) { G.hold = d; d.sliding = false; d.on = null; glass.classList.add("hold"); } else G.drawing = [finger];
+});
+glass.addEventListener("pointermove", (e) => {
+  const p = spot(e); glass.classList.toggle("over", !finger && !!under(p)); if (!finger) return; finger = p;
+  const line = G.drawing; if (!line) return; const last = line.at(-1), to = { x: clamp(p.x, 4, W - 4), y: clamp(Math.max(p.y, last.y + .01), 0, H + 6) };
+  const used = line.reduce((s, q, i) => i ? s + Math.hypot(q.x - line[i - 1].x, q.y - line[i - 1].y) : 0, 0); if (used < PATH_LENGTH && Math.hypot(to.x - last.x, to.y - last.y) > 5) line.push(to);
+});
+glass.addEventListener("lostpointercapture", () => {
+  if (G.hold) { const d = G.hold; if (d.v >= SLIDE) { d.sliding = true; learned(0); } G.hold = null; }
+  if (G.drawing?.length > 7) { G.paths.push(G.drawing); while (G.paths.length > pathsAllowed()) { for (const d of G.drops) if (d.on?.p === G.paths[0]) d.on = null; G.paths.shift(); } learned(1); }
+  G.drawing = finger = null; glass.classList.remove("hold");
+});
+$("frame").addEventListener("click", () => mini ? setMini(false) : knock());
+let mini = false; function setMini(on) { mini = on; document.body.classList.toggle("mini", on); $("cord").setAttribute("aria-label", on ? "Abrir la ventana" : "Recoger la ventana"); }
+glass.addEventListener("click", () => mini && setMini(false)); $("cord").addEventListener("click", () => setMini(!mini));
+$("gift").addEventListener("click", () => { earn(1000); }); $("again").addEventListener("click", () => fresh());
+
+/* ---------- La calle ---------- */
+const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return [c, c.getContext("2d")]; };
+const [street, S] = canvas(W, H), [far, F] = canvas(W, H), [haze, Z] = canvas(130, 86);
+const LIT = Array.from({ length: 60 }, () => Math.random());
+(function paintFar() {
+  const sky = F.createLinearGradient(0, 0, 0, 240); sky.addColorStop(0, "#4d6f8e"); sky.addColorStop(1, "#e0a98a"); F.fillStyle = sky; F.fillRect(0, 0, W, H);
+  F.fillStyle = "#56687f"; [[0, 90, 70], [60, 60, 60], [150, 100, 80], [330, 70, 60], [420, 96, 110]].forEach(([x, y, w]) => F.fillRect(x, y, w, 200));
+  const house = (x, y, w, wall, trim) => { F.fillStyle = wall; F.fillRect(x, y, w, 262 - y); F.fillStyle = trim; F.fillRect(x - 4, y - 6, w + 8, 9); };
+  house(10, 70, 140, "#a4544a", "#74363a"); house(150, 34, 120, "#d0a05a", "#97693a"); house(270, 88, 130, "#5e8a86", "#3d605f"); house(400, 50, 120, "#b7705f", "#7f463f");
+  F.fillStyle = "#5a5560"; F.fillRect(0, 262, W, 12); F.fillStyle = "#3f4756"; F.fillRect(0, 274, W, 70);
+  F.fillStyle = "#c8402f"; for (let i = 0; i < 6; i++) { F.fillStyle = i % 2 ? "#f3f1ea" : "#c8402f"; F.fillRect(282 + i * 18, 206, 18, 20); } F.fillStyle = "#ffd98a"; F.fillRect(286, 226, 100, 36); F.fillStyle = "#3d605f"; F.fillRect(334, 226, 4, 36);
+})();
+function paintStreet(t) {
+  S.drawImage(far, 0, 0); let n = 0;
+  for (const [x, y, cols, rows, gap] of [[26, 88, 4, 4, 30], [164, 52, 3, 5, 34], [286, 106, 4, 2, 29], [414, 68, 3, 4, 34]]) for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const lit = LIT[n++] > .45 + .25 * Math.sin(t / 9 + n); S.fillStyle = lit ? "#ffd27a" : "#3b4a60"; S.fillRect(x + c * gap, y + r * 40, 17, 25); if (lit) { S.fillStyle = "#fff0c4"; S.fillRect(x + c * gap, y + r * 40, 17, 6); } }
+  S.fillStyle = "#26303a"; S.fillRect(136, 128, 5, 146); S.fillRect(120, 126, 22, 5); S.fillStyle = "#ffeab0"; S.beginPath(); S.arc(121, 134, 9, 0, 7); S.fill(); S.fillStyle = "rgb(255 225 150/.2)"; S.beginPath(); S.arc(121, 134, 32, 0, 7); S.fill();
+  const light = Math.floor(t / 7) % 2; S.fillStyle = "#26303a"; S.fillRect(462, 170, 5, 104); S.fillRect(454, 140, 21, 42); S.fillStyle = light ? "#ff4b32" : "#5b2a2a"; S.beginPath(); S.arc(464.5, 151, 7, 0, 7); S.fill(); S.fillStyle = light ? "#1f4a3a" : "#4fe08f"; S.beginPath(); S.arc(464.5, 170, 7, 0, 7); S.fill();
+  const walk = (t * 16) % 700 - 60; S.fillStyle = "#2b3140"; S.fillRect(walk - 5, 236, 11, 26); S.fillRect(walk - 5 + 3 * Math.sin(t * 7), 260, 4, 12); S.fillRect(walk + 2 - 3 * Math.sin(t * 7), 260, 4, 12); S.fillStyle = "#e8662f"; S.beginPath(); S.arc(walk, 230, 21, Math.PI, 0); S.fill();
+  const car = (x, y, color, dir) => { S.fillStyle = color; S.beginPath(); S.roundRect(x - 40, y - 14, 80, 20, 6); S.fill(); S.beginPath(); S.roundRect(x - 22, y - 28, 44, 18, 7); S.fill(); S.fillStyle = "#cfe6ea"; S.fillRect(x - 17, y - 25, 15, 11); S.fillRect(x + 2, y - 25, 15, 11); S.fillStyle = "#1d2229"; for (const w of [-24, 24]) { S.beginPath(); S.arc(x + w, y + 7, 8, 0, 7); S.fill(); } S.fillStyle = "#fff3bf"; S.fillRect(x + dir * 37 - 3, y - 9, 6, 7); S.fillStyle = "#ff5138"; S.fillRect(x - dir * 37 - 3, y - 9, 6, 7); S.fillStyle = "rgb(255 236 170/.35)"; S.fillRect(x + dir * 40 - 7, y + 14, 14, 26); };
+  car((t * 62) % 900 - 120, 296, "#e3ad33", 1); car(620 - (t * 48 + 300) % 980, 322, "#2d5aa0", -1);
+  Z.filter = "blur(4px)"; Z.drawImage(street, -4, -4, 138, 94); Z.filter = "none";
+}
+
+/* ---------- Agua y vaho ---------- */
+const [waterC, A] = canvas(W, H), [wipe, M] = canvas(W, H);
+const [bead, B] = canvas(96, 96), [seed, D] = canvas(96, 96);
+for (const [ctx, lens] of [[B, 255], [D, 0]]) { const img = ctx.createImageData(96, 96); for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const nx = (x - 47.5) / 48, ny = (y - 47.5) / 48, d = Math.hypot(nx, ny), i = 4 * (y * 96 + x); img.data[i] = 128 + 127 * clamp(nx * 1.35, -1, 1); img.data[i + 1] = 128 + 127 * clamp(ny * 1.35, -1, 1); img.data[i + 2] = lens; img.data[i + 3] = 255 * clamp((1 - d) / .5, 0, 1); } ctx.putImageData(img, 0, 0); }
+let faded = 0;
+function paintWater(now) {
+  A.clearRect(0, 0, W, H);
+  for (const d of G.drops) {
+    const r = radius(d.v) * 1.32 * Math.min(1, .35 + d.age * 2.500), fast = d.sliding ? 1 : 0; d.sx *= .88;
+    const rx = r * (d.squash - fast * .1 + d.sx * .5), ry = r * (2 - d.squash + fast * .16 - d.sx * .3), shake = d === G.hold && d.v > holdLimit() * .72 ? Math.sin(now / 24) * 2 : 0;
+    const lens = clamp((d.v - 5) / 14, 0, 1);
+    A.drawImage(seed, d.x - rx + shake, d.y - ry, 2 * rx, 2 * ry);
+    if (lens) { A.globalAlpha = lens; A.drawImage(bead, d.x - rx + shake, d.y - ry, 2 * rx, 2 * ry); A.globalAlpha = 1; }
+    if (fast) A.drawImage(lens > .5 ? bead : seed, d.x - rx * .6, d.y - ry * 1.55, rx * 1.2, ry * 1.5);
+    if (d.sliding || d === G.hold) { M.fillStyle = "rgb(0 0 0/.9)"; M.beginPath(); M.arc(d.x, d.y, radius(d.v) * .8, 0, 7); M.fill(); if (d.sliding && Math.random() < .035) born(d.x + rnd(-3, 3), d.y - radius(d.v) * 1.900 - 6, .25); }
+  }
+  if (now - faded > 160) { faded = now; M.globalCompositeOperation = "destination-out"; M.fillStyle = "rgb(0 0 0/.045)"; M.fillRect(0, 0, W, H); M.globalCompositeOperation = "source-over"; }
+}
+const [mask, K] = canvas(W, H);
+function paintMask(now) {
+  K.clearRect(0, 0, W, H); K.drawImage(wipe, 0, 0); K.strokeStyle = "#000"; K.lineCap = K.lineJoin = "round"; K.lineWidth = 13;
+  for (const p of [...G.paths, G.drawing].filter(Boolean)) { K.beginPath(); p.forEach((q, i) => i ? K.lineTo(q.x, q.y) : K.moveTo(q.x, q.y)); K.stroke(); }
+  if (mini) { const s = say(G.water); writeFinger(K, s, (W - fingerWidth(s, 74)) / 2, 84, 74, 15); return; }
+  writeFinger(K, say(G.water), 22, 56, 38, 7);
+  // Con una gota en el dedo, el sitio de la lección es para lo que multiplica su cadena.
+  if (G.hold?.chain > 3) { const s = "×" + bonus(G.hold.chain).toFixed(1).replace(".", ","); writeFinger(K, s, W - 24 - fingerWidth(s, 38), 56, 38, 7); writeFinger(K, "litros", 36 + fingerWidth(say(G.water), 38), 56, 20, 4); return; }
+  const lesson = LESSONS[G.lesson], unit = 36 + fingerWidth(say(G.water), 38);
+  if (!lesson || unit + fingerWidth("litros", 20) + 20 < W - 24 - fingerWidth(lesson, 20)) writeFinger(K, "litros", unit, 56, 20, 4);
+  if (lesson) writeFinger(K, lesson, W - 24 - fingerWidth(lesson, 20), 54, 20, 4.200, clamp((now - lessonAt) / 1400, 0, 1));
+}
+const gl = glass.getContext("webgl", { alpha: false, preserveDrawingBuffer: true });
+const program = gl.createProgram();
+for (const [type, code] of [[gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 u;void main(){u=p*.5+.5;gl_Position=vec4(p,0.,1.);}"], [gl.FRAGMENT_SHADER, `precision highp float;varying vec2 u;uniform sampler2D street,haze,water,mask;
+void main(){
+  vec2 px=vec2(1./${W}.,1./${H}.);vec4 w=texture2D(water,u);float clear=texture2D(mask,u).a;clear=smoothstep(.08,.75,clear);
+  vec3 sharp=texture2D(street,u).rgb;vec3 soft=texture2D(haze,u).rgb;
+  float grain=fract(sin(dot(floor(u*vec2(${W}.,${H}.)),vec2(12.9,78.2)))*43758.5);
+  vec3 fog=mix(soft,vec3(.80,.85,.86),.52+.1*(1.-u.y))+(grain-.5)*.025;
+  vec3 c=mix(fog,sharp*.95,clear);
+  float edge=texture2D(mask,u+px*vec2(0.,2.5)).a-texture2D(mask,u-px*vec2(0.,2.5)).a;c+=edge*.14;
+  float shade=smoothstep(.42,.62,texture2D(water,u+px*vec2(-1.,5.)).a);c*=1.-.3*shade;
+  float a=smoothstep(.44,.54,w.a);
+  if(a>0.){vec2 n=w.rg*2.-1.;n.y=-n.y;float d=length(n);
+    vec2 q=clamp(vec2(.5)+(u-.5)*.35-n*vec2(.32,.42),0.,1.);
+    vec3 inside=mix(texture2D(haze,clamp(u-n*vec2(.05,.3),0.,1.)).rgb*.92,texture2D(street,q).rgb,w.b);
+    inside=inside*1.08+.03;inside*=1.-.55*smoothstep(.45,1.05,d)*(.55+.45*n.y);inside+=.28*smoothstep(.5,1.,d)*max(0.,-n.y);
+    inside+=smoothstep(.2,.06,length(n-vec2(-.34,.42)))*.85;c=mix(c,inside,a);}
+  gl_FragColor=vec4(c,1.);}`]]) { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s)); gl.attachShader(program, s); }
+gl.linkProgram(program); gl.useProgram(program); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(program, 0, "p"); gl.vertexAttribPointer(gl.getAttribLocation(program, "p"), 2, gl.FLOAT, false, 0, 0);
+gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+const textures = ["street", "haze", "water", "mask"].map((name, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const [k, v] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.uniform1i(gl.getUniformLocation(program, name), i); return i; });
+const upload = (i, c) => { gl.activeTexture(gl.TEXTURE0 + i); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); };
+
+let last = performance.now(), streetAt = -1e9, shopAt = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - last < 15) return; let dt = Math.min(.1, (now - last) / 1000); last = now;
+  const h = G.hold; if (h && finger) { const k = 1 - Math.exp(-dt / .045); h.x = clamp(h.x + (finger.x - h.x) * k, 4, W - 4); h.y = clamp(h.y + (finger.y - h.y) * k, 4, H - 4); }
+  while (dt > 0) { step(Math.min(dt, .017)); dt -= .017; }
+  if (now - streetAt > 90) { streetAt = now; paintStreet(now / 1000); upload(0, street); upload(1, haze); }
+  if (now - shopAt > 150) { shopAt = now; shop(); if (now - told > 4500) $("says").textContent = ""; }
+  paintWater(now); paintMask(now); upload(2, waterC); upload(3, mask); gl.drawArrays(gl.TRIANGLES, 0, 3);
+}
+fresh(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

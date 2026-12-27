@@ -1,0 +1,14 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    { "name": "bonsai", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "bonsai", "dev"], "port": 1425 },
+    { "name": "universo", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "universo", "dev"], "port": 1424 },
+    { "name": "pajaros", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "pajaros", "dev"], "port": 1427 },
+    { "name": "taza", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "taza", "dev"], "port": 1431 },
+    { "name": "cartografo", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "cartografo", "dev"], "port": 1429 },
+    { "name": "calcetines", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "calcetines", "dev"], "port": 1433 },
+    { "name": "caldero", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "caldero", "dev"], "port": 1435 },
+    { "name": "telar", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "telar", "dev"], "port": 1437 },
+    { "name": "cielo", "runtimeExecutable": "pnpm", "runtimeArgs": ["--filter", "cielo", "dev"], "port": 1441 }
+  ]
+}

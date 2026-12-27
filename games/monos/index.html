@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Biblioteca de los monos</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="strip" aria-hidden="true"></canvas>
+      <div id="papers">
+        <div id="alert" class="paper" role="alert" hidden>
+          <p id="alert-text"></p>
+          <button id="alert-close" class="cross" type="button" aria-label="Cerrar el aviso">×</button>
+        </div>
+        <div id="away" class="paper" role="status" hidden>
+          <p id="away-text"></p>
+          <button id="away-close" class="cross" type="button" aria-label="Cerrar el resumen">×</button>
+        </div>
+      </div>
+      <dialog id="album" aria-label="Álbum">
+        <div id="tabs" role="tablist" aria-label="Secciones">
+          <button id="tab-compras" type="button" role="tab" aria-controls="panel-compras">Compras</button>
+          <button id="tab-coleccion" type="button" role="tab" aria-controls="panel-coleccion">Colección</button>
+          <button id="tab-tablon" type="button" role="tab" aria-controls="panel-tablon">Tablón</button>
+          <button id="tab-libros" type="button" role="tab" aria-controls="panel-libros">Libros</button>
+          <button id="tab-partida" type="button" role="tab" aria-controls="panel-partida">Partida</button>
+          <button id="album-close" class="cross" type="button" aria-label="Cerrar el álbum">×</button>
+        </div>
+        <section id="panel-compras" class="tab" role="tabpanel" aria-labelledby="tab-compras">
+          <p id="market-ink"></p>
+          <div id="wares"></div>
+        </section>
+        <section id="panel-coleccion" class="tab" role="tabpanel" aria-labelledby="tab-coleccion" hidden>
+          <div id="categories"></div>
+          <div>
+            <dl id="records">
+              <div><dt>Palabras distintas</dt><dd id="words"></dd></div>
+              <div><dt>Palabra más larga</dt><dd id="longest"></dd></div>
+              <div><dt>Frase más larga</dt><dd id="longest-phrase"></dd></div>
+            </dl>
+            <details id="recent">
+              <summary>Últimas 50 palabras</summary>
+              <p id="recent-words" class="words"></p>
+            </details>
+          </div>
+        </section>
+        <section id="panel-tablon" class="tab" role="tabpanel" aria-labelledby="tab-tablon" hidden>
+          <p id="board-help" role="status"></p>
+          <ul id="board"></ul>
+        </section>
+        <section id="panel-libros" class="tab" role="tabpanel" aria-labelledby="tab-libros" hidden>
+          <p id="fame" hidden><strong id="fame-points"></strong><span id="fame-bonus"></span></p>
+          <div id="shelf"></div>
+          <p id="shelf-empty" class="quiet">Aquí quedarán los libros que publiques.</p>
+          <p id="book-detail" role="status"></p>
+          <button id="copy-shelf" class="link" type="button" hidden>Copiar estantería como imagen</button>
+          <p id="shelf-message" class="quiet" role="status"></p>
+        </section>
+        <section id="panel-partida" class="tab" role="tabpanel" aria-labelledby="tab-partida" hidden>
+          <p class="quiet">Copia este texto para guardar tu partida en otro sitio, o pega aquí una que tengas guardada.</p>
+          <textarea id="save-text" rows="8" spellcheck="false" aria-label="Partida como texto"></textarea>
+          <div class="actions">
+            <button id="export" type="button">Copiar mi partida</button>
+            <button id="import" type="button">Importar este texto</button>
+          </div>
+          <p id="save-message" role="status"></p>
+        </section>
+      </dialog>
+      <dialog id="press" aria-labelledby="book-name">
+        <p id="book-progress"><strong id="book-name"></strong><span id="book-count" class="count"></span></p>
+        <div id="book-bar" class="bar"></div>
+        <p class="quiet">Palabra más larga: <span id="book-longest"></span></p>
+        <p id="book-help" class="quiet"></p>
+        <div id="publish-confirm" role="group" aria-label="Título del libro" hidden>
+          <p id="titles-help"></p>
+          <div id="titles" role="radiogroup" aria-labelledby="titles-help"></div>
+          <p class="quiet">Se reinicia: tinta, monos, mejoras y escritura.<br />Se queda: fama, colección, récords y tablón.</p>
+        </div>
+        <div class="actions">
+          <button id="publish-yes" class="primary" type="button">Publicar libro</button>
+          <button id="publish-no" type="button">Todavía no</button>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

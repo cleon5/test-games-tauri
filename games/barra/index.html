@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lo de siempre</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <div id="scene" class="down"></div>
+      <button id="alert" class="notice" type="button" title="Cerrar el aviso" hidden></button>
+      <dialog id="notebook" aria-label="Cuaderno" tabindex="-1" autofocus>
+        <button id="notebook-close" type="button" aria-label="Cerrar el cuaderno">Cerrar</button>
+        <section class="leaf">
+          <header>
+            <h2>Cuaderno</h2>
+            <p id="found"></p>
+          </header>
+          <div id="stickers"></div>
+          <button id="open-backup" type="button">Copiar o traer una partida</button>
+        </section>
+        <section class="leaf">
+          <div id="story" role="status"></div>
+          <div id="backup" hidden>
+            <h3>Tu partida</h3>
+            <p>Copia este texto para guardar tu partida en otro sitio, o pega aquí una que tengas guardada.</p>
+            <textarea id="save-text" rows="7" spellcheck="false" aria-label="Partida como texto"></textarea>
+            <button id="export" type="button">Copiar mi partida</button>
+            <button id="import" type="button">Importar este texto</button>
+            <p id="save-message" role="status"></p>
+          </div>
+        </section>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

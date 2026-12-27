@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Universo en una caja</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app" class="mini">
+      <!-- Encima de la funda: un clic guarda la caja o la abre, y arrastrar la mueve. No es un botón para que se pueda arrastrar. -->
+      <div id="close" class="panel-only" role="button" tabindex="0" aria-label="Guardar la caja"></div>
+      <button id="open" class="mini-only" type="button" aria-label="Abrir la caja"></button>
+      <div id="stage" data-no-drag>
+        <button id="pull" class="panel-only" type="button" role="slider" aria-label="Abrir o cerrar el cajón" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+          <svg class="cut" width="30" height="84" viewBox="0 0 30 84"><path d="M30 4H12C4 4 2 10 2 18v48c0 8 2 14 10 14h18z" fill="#dc3425" /><path d="M10 26v32M17 26v32" stroke="#fffdf5" stroke-width="2.500" /></svg>
+        </button>
+        <!-- El cajón sale por la boca de la funda y se recorta en ella. -->
+        <div id="mouth">
+          <div id="drawer">
+            <div id="clip"><canvas id="space" tabindex="0" role="application" aria-label="Fondo del cajón"></canvas></div>
+            <div id="shade"></div>
+          </div>
+        </div>
+        <div id="sleeve" aria-hidden="true"></div>
+        <div id="ring" class="panel-only"></div>
+        <div id="flag" class="panel-only"></div>
+        <p id="note" class="panel-only" role="note"><b id="note-name"></b><span id="note-text"></span><i id="note-level"></i></p>
+      </div>
+      <canvas id="over" class="panel-only" aria-hidden="true"></canvas>
+      <button id="notice" type="button" hidden></button>
+      <p id="spoken" role="status"></p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

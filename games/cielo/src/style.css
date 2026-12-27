@@ -1,0 +1,77 @@
+:root {
+  --ink: #2b1638; --cream: #fff6d8; --green: #46c46a; --good: #17623a;
+  --type: Candara, Optima, "Gill Sans", "Trebuchet MS", sans-serif;
+  --hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; }
+body { font: 700 15px/1.3 var(--type); color: var(--ink); cursor: default; user-select: none; -webkit-user-select: none; }
+body.web { background: #7c97a3; }
+button, input, textarea { font: inherit; color: inherit; }
+button { background: none; border: 0; padding: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #1a6cd4; outline-offset: 2px; }
+
+#sky { position: fixed; left: 0; bottom: 0; pointer-events: none; }
+#hit { position: fixed; touch-action: none; }
+/* Mide lo que la escena y se encoge con ella: ui.ts le da el ancho y la escala. */
+#ui { position: fixed; left: 0; bottom: 0; height: 620px; transform-origin: 0 100%; pointer-events: none; }
+#ui > *, #signs > *, #names > *, #tags > * { position: absolute; left: 0; top: 0; }
+#ui button, #ui input, #attic { pointer-events: auto; }
+
+.sign { background: var(--cream); border: 3.5px solid var(--ink); border-radius: 12px 14px 11px 15px / 14px 11px 15px 12px; padding: 5px 14px 6px; white-space: nowrap; box-shadow: 0 4px 0 var(--ink); text-align: center; line-height: 18px; animation: pop .35s cubic-bezier(.3, 1.7, .5, 1); }
+.sign b { display: block; font-size: 17px; }
+.sign span { color: var(--good); }
+.sign:hover { background: #fff; }
+.sign:active { box-shadow: none; top: 4px; }
+@keyframes pop { from { scale: .3; opacity: 0; } }
+
+#naming { display: flex; gap: 8px; animation: pop .35s cubic-bezier(.3, 1.7, .5, 1); }
+#naming input { width: 220px; height: 44px; font: 700 20px/1 var(--hand); text-align: center; background: #fff; border: 3.5px solid var(--ink); border-radius: 14px 11px 15px 12px; padding: 0 8px; outline-offset: 3px; user-select: text; -webkit-user-select: text; }
+#naming button { height: 44px; padding: 0 16px; background: var(--green); border: 3.5px solid var(--ink); border-radius: 12px 15px 11px 14px; box-shadow: 0 4px 0 var(--ink); }
+
+.name { font: 700 16.5px/24px var(--hand); color: #cddaff; -webkit-text-stroke: 4px #1c2a6b; paint-order: stroke fill; white-space: nowrap; padding: 0 8px; }
+.name.up { color: #fff; -webkit-text-stroke: 5px var(--ink); font-size: 21px; }
+.name:hover { color: #fff; }
+
+#ui > #hint { width: 100%; top: 40px; text-align: center; font-size: 21px; line-height: 26px; color: #fff; -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; }
+#status { background: #fff; border: 3px solid var(--ink); border-radius: 14px 12px 15px 11px; padding: 3px 11px 4px; white-space: nowrap; line-height: 19px; }
+
+.tag { background: #ffe2a8; border: 3px solid var(--ink); border-radius: 6px 10px 7px 10px; padding: 2px 9px 3px; font-size: 14.5px; line-height: 17px; white-space: nowrap; text-align: center; rotate: -3deg; }
+.tag:nth-child(2n) { rotate: 2deg; }
+.tag.poor { background: #d9d3c6; color: #5a4c62; cursor: default; }
+.tag:not(.poor):hover { background: #fff3cf; }
+.tag em { display: none; font-style: normal; font-weight: 400; }
+.tag:hover em, .tag:focus-visible em { display: block; }
+
+#ui > #wish { width: 100%; top: 40px; display: flex; justify-content: center; gap: 26px; isolation: isolate; }
+#wish button { position: relative; width: 172px; padding: 54px 12px 12px; line-height: 19px; font-size: 16px; transform-origin: 50% 0; animation: drop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+#wish button::before { content: ""; position: absolute; inset: 40px 0 0; background: var(--c); border: 3.5px solid var(--ink); border-radius: 16px 13px 17px 12px; box-shadow: 0 4px 0 var(--ink); z-index: -1; }
+#wish button::after { content: ""; position: absolute; left: 50%; top: 0; width: 4px; height: 42px; margin-left: -2px; background: var(--ink); z-index: -1; }
+#wish button:nth-child(2) { animation-delay: .08s; }
+#wish button:nth-child(3) { animation-delay: .16s; }
+#wish button:hover { rotate: 2deg; }
+#wish b, #wish span { display: block; }
+#wish span { font-weight: 400; font-size: 15px; }
+@keyframes drop { from { scale: 1 0; } }
+
+#attic { width: 360px; height: 330px; display: flex; flex-direction: column; background: var(--cream); border: 4px solid var(--ink); border-radius: 18px 14px 19px 15px; box-shadow: 0 5px 0 var(--ink); padding: 12px 16px 14px; }
+#attic header { display: flex; justify-content: space-between; align-items: baseline; }
+#attic h2 { font-size: 19px; }
+#attic p { font-weight: 400; }
+#attic header button, #attic summary { text-decoration: underline; cursor: pointer; }
+#apps { list-style: none; padding: 0 4px 4px 0; margin: 4px 0 8px; flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--ink) transparent; }
+#apps button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 5px 10px; margin-top: 6px; background: #fff; border: 3px solid var(--ink); border-radius: 10px; text-align: left; }
+#apps button + button { width: calc(100% - 18px); margin: 3px 0 0 18px; }
+#apps button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#apps button b { color: #a3291f; flex: none; }
+#apps button[aria-pressed="true"] b { color: var(--good); }
+#save { flex: none; }
+#save textarea { width: 100%; resize: none; margin-top: 6px; font: 12px/1.3 Consolas, monospace; background: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 5px 8px; user-select: text; -webkit-user-select: text; }
+#save div { display: flex; gap: 8px; }
+#save div button { padding: 3px 10px; background: #fff; border: 3px solid var(--ink); border-radius: 10px; }
+
+#alert { position: fixed; left: 50%; bottom: 60px; translate: -50% 0; max-width: 440px; background: #fff; border: 3.5px solid var(--ink); border-radius: 14px 12px 15px 11px; padding: 10px 16px; display: flex; gap: 16px; align-items: center; }
+#alert button { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) { .sign, #naming, #wish button { animation: none; } }

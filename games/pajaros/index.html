@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pájaros en el cable</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="strip" aria-hidden="true"></canvas>
+      <div id="papers">
+        <div id="alert" class="paper" role="alert" hidden>
+          <p id="alert-text"></p>
+          <button id="alert-close" class="cross" type="button" aria-label="Cerrar el aviso">×</button>
+        </div>
+        <div id="away" class="paper" role="status" hidden>
+          <p id="away-text"></p>
+          <button id="away-close" class="cross" type="button" aria-label="Cerrar el resumen">×</button>
+        </div>
+      </div>
+
+      <dialog id="album" aria-label="Cuaderno">
+        <div id="tabs" role="tablist" aria-label="Secciones">
+          <button id="tab-album" type="button" role="tab" aria-controls="panel-album">Timbres</button>
+          <button id="tab-puesto" type="button" role="tab" aria-controls="panel-puesto">Puesto</button>
+          <button id="tab-partida" type="button" role="tab" aria-controls="panel-partida">Partida</button>
+          <p id="purse"></p>
+          <button id="album-close" class="cross" type="button" aria-label="Cerrar el cuaderno">×</button>
+        </div>
+        <section id="panel-album" class="tab" role="tabpanel" aria-labelledby="tab-album">
+          <div id="pages" role="group" aria-label="Páginas"></div>
+          <div id="stamps"></div>
+          <aside id="detail" role="status">
+            <canvas id="detail-bird"></canvas>
+            <h2 id="detail-name"></h2>
+            <p id="detail-sci"></p>
+            <p id="detail-note"></p>
+            <p id="detail-facts"></p>
+            <button id="migrate" class="primary" type="button" hidden></button>
+          </aside>
+        </section>
+        <section id="panel-puesto" class="tab" role="tabpanel" aria-labelledby="tab-puesto" hidden>
+          <div>
+            <h2>Comederos</h2>
+            <div id="shop-feeders"></div>
+          </div>
+          <div>
+            <h2>Mejoras</h2>
+            <div id="shop-upgrades"></div>
+          </div>
+          <div>
+            <h2>Adornos</h2>
+            <div id="shop-decor"></div>
+          </div>
+        </section>
+        <section id="panel-partida" class="tab" role="tabpanel" aria-labelledby="tab-partida" hidden>
+          <label id="sound-row"><input id="sound" type="checkbox" /> Sonido al hacer clic</label>
+          <p class="quiet">Copia este texto para guardar tu partida en otro sitio, o pega aquí una que tengas guardada.</p>
+          <textarea id="save-text" rows="6" spellcheck="false" aria-label="Partida como texto"></textarea>
+          <div class="actions">
+            <button id="export" type="button">Copiar mi partida</button>
+            <button id="import" type="button">Importar este texto</button>
+          </div>
+          <p id="save-message" class="quiet" role="status"></p>
+        </section>
+      </dialog>
+
+      <dialog id="letter" aria-labelledby="letter-title">
+        <h2 id="letter-title"></h2>
+        <p id="letter-text"></p>
+        <p class="quiet">Trae tres sobres y solo puede dejar uno:</p>
+        <div id="gifts">
+          <button id="gift-invitacion" type="button"><canvas id="gift-guest"></canvas><strong>Una invitación</strong><span>Alguien que te falta viene ya, sea la hora que sea</span></button>
+          <button id="gift-costal" type="button"><canvas id="gift-sack"></canvas><strong>Un costal</strong><span>Llena todos tus comederos con lo que tengan</span></button>
+          <button id="gift-plumas" type="button"><canvas id="gift-plume"></canvas><strong id="gift-feathers"></strong><span>Para lo que se te antoje del puesto</span></button>
+        </div>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

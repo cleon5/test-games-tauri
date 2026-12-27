@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>No toques el bonsái</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="strip" aria-hidden="true"></canvas>
+    <div id="peek" class="slip" aria-hidden="true" hidden><b id="peek-title"></b><span id="peek-text"></span><small id="peek-hint"></small></div>
+    <div id="note" class="slip solid" role="status" hidden>
+      <p id="note-text"></p>
+      <button id="note-close" class="cross" type="button" aria-label="Cerrar el aviso">×</button>
+    </div>
+
+    <section id="bench" class="solid" tabindex="-1" role="dialog" aria-label="El jardín de cerca" hidden>
+      <canvas id="print" tabindex="0" aria-label="Tu árbol. Flechas para elegir una rama, Intro para cortarla."></canvas>
+      <p id="cartouche" aria-hidden="true">No toques el bonsái</p>
+
+      <div id="purse" class="slip">
+        <p><b id="savia"></b> savia</p>
+        <p id="rate"></p>
+        <p id="patience"></p>
+        <p id="cuttings"></p>
+      </div>
+      <p id="luck" class="slip" role="status" hidden></p>
+
+      <div id="card" class="slip">
+        <b id="tree-name"></b>
+        <span id="tree-facts"></span>
+        <span id="tree-form"></span>
+        <span id="tree-next"></span>
+        <button id="contest" class="seal" type="button">Llevar a concurso</button>
+        <small id="contest-why"></small>
+      </div>
+
+      <div id="pots" role="group" aria-label="Tus macetas"></div>
+      <div id="seeds" class="slip" role="group" aria-label="Qué plantar" hidden></div>
+
+      <p id="cut" class="slip" role="status" hidden></p>
+      <button id="undo" class="slip" type="button" hidden>Deshacer el corte</button>
+      <p id="got" role="status" hidden></p>
+
+      <div id="shed" role="group" aria-label="Cobertizo">
+        <button id="ware-abono" class="ware" type="button">
+          <svg viewBox="0 0 56 52" aria-hidden="true"><path d="M13 48c-7-9-5-24 6-31l-4-9c5 2 8-2 13 0 5-2 8 2 13 0l-4 9c11 7 13 22 6 31-9 3-21 3-30 0z" fill="#c9a66b"/><path d="M36 17c9 8 10 22 5 31 9-3 8-24-5-31z" fill="#96753f"/><path d="M18 17c6 2 14 2 20 0" fill="none"/><path d="M28 40c-7-4-7-10 0-15 7 5 7 11 0 15zm0 0V29" fill="#6f9a45"/></svg>
+        </button>
+        <button id="ware-maceta" class="ware" type="button">
+          <svg viewBox="0 0 56 52" aria-hidden="true"><path d="M14 8h28l-3 12H17z" fill="#b5603f"/><path d="M9 22h38l-4 10H13z" fill="#4a5a78"/><path d="M4 34h48l-5 11H9z" fill="#2f6f9c"/><path d="M12 45h7v3h-7zM37 45h7v3h-7z" fill="#1f4c78"/></svg>
+        </button>
+        <button id="ware-riego" class="ware" type="button">
+          <svg viewBox="0 0 56 52" aria-hidden="true"><path d="M20 20h22l3 27H17z" fill="#b8783e"/><path d="M37 20h5l3 27h-6z" fill="#87502b"/><path d="M19 36L6 21l-3 3 14 20z" fill="#b8783e"/><path d="M1 26l8-8" fill="none" stroke-width="3.4"/><path d="M22 20c0-15 20-15 20 0" fill="none" stroke-width="2.4"/><path d="M4 32c-3 4-3 7 0 7s3-3 0-7z" fill="#6fb3d4" stroke-width="1.2"/></svg>
+        </button>
+        <button id="ware-estaciones" class="ware" type="button">
+          <svg viewBox="0 0 56 52" aria-hidden="true"><path d="M28 46L3 24A33 33 0 0 1 13 13z" fill="#f0a4bb"/><path d="M28 46L13 13a33 33 0 0 1 15-4z" fill="#6a9a5c"/><path d="M28 46V9a33 33 0 0 1 15 4z" fill="#ea7a2c"/><path d="M28 46l15-33a33 33 0 0 1 10 11z" fill="#eef4f7"/><circle cx="28" cy="45" r="3" fill="#c8402c"/></svg>
+        </button>
+      </div>
+      <button id="to-gallery" type="button"><span>Galería</span><small id="fame"></small></button>
+
+      <div id="judges" class="slip" role="group" aria-label="Concurso" hidden>
+        <p id="judges-text"></p>
+        <div><button id="judges-yes" class="seal" type="button">Presentarlo</button><button id="judges-no" type="button">Que siga creciendo</button></div>
+      </div>
+
+      <div id="gallery" role="group" aria-label="Galería" hidden>
+        <p id="gallery-help"></p>
+        <div id="prints" tabindex="0" aria-label="Árboles premiados"></div>
+        <button id="gallery-close" class="cross" type="button" aria-label="Enrollar la galería">×</button>
+      </div>
+      <button id="leave" class="cross" type="button" aria-label="Dejarlo en paz">×</button>
+    </section>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

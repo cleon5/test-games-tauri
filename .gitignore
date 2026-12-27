@@ -1,0 +1,21 @@
+# Dependencias
+node_modules/
+
+# Compilados
+target/
+dist/
+*.tsbuildinfo
+
+# Esquemas que Tauri regenera al compilar
+**/gen/schemas/
+
+# Entorno y ajustes locales
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Sistema y registros
+*.log
+.DS_Store
+Thumbs.db

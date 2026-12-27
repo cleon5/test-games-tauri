@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monos completo: boceto jugable</title>
+<meta name="claude:search" content="Boceto jugable de Biblioteca de los monos: una franja ilustrada al pie de un escritorio de mentira, con monos que escriben a máquina. Se cazan palabras para completar frases tendidas en un cordel, se lanzan plátanos, se apilan monos y se hojea un libro. Es un prototipo de juego idle de escritorio, en español.">
+<style>
+@font-face{font-family:Grandstander;src:url(__GRANDSTANDER__) format("truetype");font-weight:100 900}
+@font-face{font-family:"Courier Prime";src:url(__COURIER__) format("truetype");font-weight:700}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{--fuera:#dfe6ec;--papel:#fff;--barra:#eef1f4;--letra:#26323d;background:var(--fuera);font:15px/1.55 "Segoe UI",system-ui,sans-serif;color:var(--letra)}
+body.oscuro{--fuera:#12161c;--papel:#1d232c;--barra:#262e39;--letra:#cdd7e2}
+#pantalla{position:absolute;inset:0;overflow:hidden;touch-action:none;transform-origin:0 0}
+.ventana{position:absolute;display:flex;flex-direction:column;background:var(--papel);border:1px solid #0002;border-radius:8px;overflow:hidden}
+.ventana header{padding:7px 14px;background:var(--barra);font-size:13px}
+.ventana div{flex:1;padding:18px 28px;overflow:auto;outline:0}
+.ventana h1{margin:0 0 10px;font-size:22px;font-weight:600}
+#informe{left:3%;top:4%;width:56%;bottom:-8px}
+canvas#franja{position:absolute;left:0;bottom:0;pointer-events:none;touch-action:none;user-select:none}
+
+#ayuda{position:absolute;right:18px;top:18px;width:340px;padding:14px 18px 16px;background:#2b1613;color:#f7ead0;border-radius:14px 18px 13px 17px;font:500 15.5px/1.35 Grandstander,sans-serif}
+#ayuda h2{margin:0;font-size:18px;font-weight:700}
+#ayuda .cab{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+#ayuda ol{list-style:none;margin:9px 0 13px;padding:0;display:grid;gap:5px}
+#ayuda li{position:relative;padding-left:25px}
+#ayuda li::before{content:"";position:absolute;left:1px;top:2px;width:14px;height:14px;border:2px solid #c9a27a;border-radius:4px 5px 4px 6px}
+#ayuda li.hecha{color:#bfae97}
+#ayuda li.hecha::before{background:#5f9a52;border-color:#5f9a52}
+#ayuda li.hecha::after{content:"";position:absolute;left:6px;top:3px;width:5px;height:9px;border:solid #fff;border-width:0 2.4px 2.4px 0;transform:rotate(40deg)}
+#ayuda button{font:inherit;cursor:pointer;border:0}
+#ayuda .fila{display:flex;flex-wrap:wrap;gap:7px}
+#ayuda .fila button{padding:5px 12px 3px;color:#2b1613;background:#ffd766;border-radius:8px 10px 8px 11px}
+#ayuda .fila button:hover{background:#ffe59a}
+#plegar{padding:0;background:none;color:#ffd766;text-decoration:underline}
+#ayuda.plegada{width:auto;padding:9px 16px 7px}
+#ayuda.plegada>:not(.cab),#ayuda.plegada h2{display:none}
+button:focus-visible,input:focus-visible{outline:3px solid #3f8aa8;outline-offset:2px}
+
+#libro{position:fixed;inset:auto 0 118px;margin:0 auto;width:min(880px,calc(100vw - 90px));height:min(452px,calc(100vh - 130px));padding:11px 13px 14px;color:#2b1613;background:#b8483a;border:2.5px solid #2b1613;border-radius:13px 16px 14px 17px;overflow:visible;font:500 16.5px/1.3 Grandstander,sans-serif}
+#libro::backdrop{background:none}
+#hojas{position:relative;display:grid;grid-template-columns:1fr 1fr;height:100%;background:#fdf3da;border:2px solid #2b1613;border-radius:7px 9px 8px 10px;overflow:hidden}
+#hojas::before{content:"";position:absolute;z-index:1;inset:0 calc(50% - 22px);pointer-events:none;background:linear-gradient(90deg,#7a4a2a00,#7a4a2a3d 48%,#7a4a2a5c 50%,#7a4a2a3d 52%,#7a4a2a00)}
+.hoja{min-width:0;padding:17px 26px 14px;overflow:auto;scrollbar-width:thin;scrollbar-color:#b59a74 transparent}
+.hoja[hidden]{display:none}
+.hoja h2{margin:0 0 10px;font-size:23px;line-height:1.1;font-weight:700}
+.nada{color:#6b4f40}
+#cinta{position:absolute;z-index:-1;right:-1px;top:40px;display:grid;gap:9px;transform:translateX(100%)}
+#cinta button,#cerrar{font:600 16px/1 Grandstander,sans-serif;cursor:pointer;color:#fff3d6;border:2px solid #2b1613;border-left:0}
+#cinta button{padding:12px 15px 10px 11px;background:#3f8296;border-radius:0 9px 11px 0;text-align:left}
+#cinta button+button{background:#5f8a45}
+#cinta [aria-pressed=true]{padding-left:20px}
+#cinta #cerrar{background:#6b4636;font-weight:500}
+#frases{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+#frases li{justify-self:start;max-width:100%;padding:7px 13px 5px;background:#fffdf4;border:1.6px solid #2b1613;border-radius:4px 7px 5px 8px/6px 4px 7px 5px}
+#frases li:nth-child(3n+1){transform:rotate(-.7deg)}#frases li:nth-child(3n+2){margin-left:18px;transform:rotate(.6deg)}#frases li:nth-child(3n){margin-left:6px}
+#frases li:first-child{background:#ffe89c}
+#frases b{font:700 17px/1 "Courier Prime",monospace}
+#plantilla{display:grid;grid-template-columns:repeat(4,1fr);gap:7px 6px}
+#plantilla label{display:grid;justify-items:center;min-width:0}
+#plantilla input{width:100%;padding:1px 2px 0;font:600 15px/1.2 Grandstander,sans-serif;text-align:center;color:inherit;background:none;border:0;border-bottom:1.6px dashed #c2a57c}
+#plantilla input:hover{background:#f3e2bb}
+#plantilla small,#catalogo small{font-size:13.5px;color:#6b4f40}
+#tinta{margin:0 0 8px;font-weight:700;color:#33409a}
+#catalogo{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+#catalogo button{display:grid;justify-items:center;padding:7px 4px 5px;font:inherit;line-height:1.2;color:inherit;background:none;border:0;border-radius:8px;cursor:pointer}
+#catalogo button:hover{background:#f3e2bb}
+#catalogo strong{font-weight:700}
+#catalogo em{margin-top:3px;padding:3px 11px 1px;font-style:normal;font-weight:700;background:#ffd766;border:1.6px solid #2b1613;border-radius:5px 8px 6px 9px}
+#catalogo [aria-disabled] em{color:#fff3d6;background:#6b4636}
+#estante{display:flex;align-items:flex-end;gap:5px;min-height:250px;padding:0 8px;border-bottom:9px solid #a06a43}
+#estante span{writing-mode:vertical-rl;width:40px;padding:12px 0;overflow:hidden;font-size:14.5px;line-height:18px;border:2px solid #2b1613;border-radius:5px 5px 2px 2px;display:grid;align-content:center}
+#estante .nada{align-self:center}
+.pasa .hoja:last-of-type,.pasa .hoja:not([hidden]){animation:pasa .34s ease-out}
+.vuelve .hoja:not([hidden]){animation:vuelve .34s ease-out}
+@keyframes pasa{from{transform:translateX(26px) skewY(-1.5deg);opacity:0}}
+@keyframes vuelve{from{transform:translateX(-26px) skewY(1.5deg);opacity:0}}
+@media (max-width:1100px){#libro{margin:0 auto 0 14px;width:calc(100vw - 145px)}#plantilla{gap:7px 3px}#plantilla input{padding:1px 0 0;font-size:12px}.hoja{padding-inline:18px}}
+@media (max-width:760px){#hojas{grid-template-columns:1fr;overflow:auto}#hojas::before{display:none}.hoja{overflow:visible}}
+@media (prefers-reduced-motion:reduce){.hoja{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="pantalla">
+  <article class="ventana" id="informe"><header>Informe trimestral</header><div contenteditable="true" spellcheck="false"><h1>Informe trimestral</h1><p>Esta es tu ventana de trabajo. Escribe aquí mientras los monos hacen lo suyo: donde no hay dibujo, el clic llega a este texto.</p><p>Las ventas del trimestre crecieron un 4 % respecto al anterior. El equipo cerró doce proyectos y abrió otros nueve.</p><p>Quedan por revisar los presupuestos de marzo y la lista de proveedores.</p></div></article>
+  <aside id="ayuda" aria-label="Qué probar">
+    <div class="cab"><h2>Acerca el ratón al tronco</h2><button id="plegar" type="button" aria-expanded="true">Ocultar</button></div>
+    <ol>
+      <li data-tarea="cuelga">Caza una palabra con pinza</li>
+      <li data-tarea="cambia">Cámbiala por otra que te guste más</li>
+      <li data-tarea="lee">Toca la campanilla para que la lean</li>
+      <li data-tarea="guarda">Guarda la frase en el libro</li>
+      <li data-tarea="platano">Arrastra un plátano y lánzalo</li>
+      <li data-tarea="oficio">Suelta un mono junto a la tetera</li>
+      <li data-tarea="torre">Apila cuatro monos bajo el mango</li>
+      <li data-tarea="nube">Lleva el cubo bajo la nube de tinta</li>
+      <li data-tarea="nombre">Abre el libro y cambia un nombre</li>
+      <li data-tarea="baja">Tira de la cuerda roja</li>
+    </ol>
+    <div class="fila"><button id="traer-nube" type="button">Traer la nube</button><button id="traer-lora" type="button">Traer la lora</button><button id="nueva" type="button">Empezar de cero, con un mono</button><button id="fondo" type="button">Fondo oscuro</button></div>
+  </aside>
+  <canvas id="franja" aria-label="La franja de los monos"></canvas>
+</div>
+<dialog id="libro" aria-label="El libro">
+  <div id="hojas">
+    <section class="hoja" data-hoja="0"><h2>Tus frases</h2><ul id="frases"></ul></section>
+    <section class="hoja" data-hoja="0"><h2>La plantilla</h2><div id="plantilla"></div></section>
+    <section class="hoja" data-hoja="1" hidden><h2>Catálogo</h2><p id="tinta"></p><div id="catalogo"></div></section>
+    <section class="hoja" data-hoja="1" hidden><h2>Tus libros</h2><div id="estante"></div></section>
+  </div>
+  <nav id="cinta" aria-label="Páginas"><button type="button" data-cinta="0" aria-pressed="true">Frases</button><button type="button" data-cinta="1" aria-pressed="false">Catálogo</button><button id="cerrar" type="button">Cerrar</button></nav>
+</dialog>
+<script>__SCRIPT__</script>
+</body>
+</html>

@@ -1,0 +1,215 @@
+@import "@testgames/core/base.css";
+
+/* La franja es un dibujo. Encima van papeles de pergamino teñido de azul, escritos con tinta de oro. */
+:root {
+  color-scheme: dark;
+  --surface: #22386a;
+  --deep: #182a54;
+  --raised: #2e4982;
+  --hover: #38579a;
+  --edge: #5f7db3;
+  --faint: #a9bbdc;
+  --text: #f4ecd4;
+  --muted: #c4d0e6;
+  --lit: #f0c75e;
+  --gold: #f0c75e;
+  --leaf: #e2ae3f;
+  --ink: #1b1a33;
+  --red: #c4422b;
+  --hand: "Gabriola", "Palatino Linotype", serif;
+  --body: "Sitka Text", "Palatino Linotype", Georgia, serif;
+  /* Pergamino cortado a mano: ninguna esquina es igual a otra. */
+  --cut: 14px 20px 12px 18px / 18px 13px 20px 14px;
+  --snip: 7px 10px 6px 9px / 9px 6px 10px 7px;
+}
+
+#app { position: static; display: block; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; font: 14px/1.4 var(--body); }
+#strip { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+/* Fuera de la app no hay escritorio detrás: uno de mentira. */
+body.web { background: linear-gradient(#6d8296, #a7b3b6); }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+h2 { font: 400 29px/0.95 var(--hand); color: var(--gold); padding-top: 7px; }
+h3 { font: 400 23px/1 var(--hand); color: var(--gold); padding-top: 5px; }
+small { font-size: 12.5px; }
+.art { flex: none; }
+.quiet { color: var(--muted); }
+.link { color: var(--gold); text-decoration: underline; }
+
+.paper {
+  color: var(--text);
+  background: radial-gradient(120% 90% at 20% 0, #2a437b, transparent 70%), var(--surface);
+  border: 2px solid var(--ink);
+  border-radius: var(--cut);
+  box-shadow: inset 0 0 0 3px var(--surface), inset 0 0 0 4.5px #c99a3a, 0 5px 14px #0d143066;
+}
+.cross { flex: none; width: 28px; height: 28px; font: 400 25px/1 var(--body); color: var(--gold); border-radius: var(--snip); }
+.cross:hover { background: var(--raised); }
+
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.actions button, .plain {
+  padding: 7px 15px 6px;
+  color: var(--text);
+  background: var(--raised);
+  border: 1.5px solid var(--edge);
+  border-radius: var(--snip);
+}
+.actions button:hover:enabled, .plain:hover:enabled { background: var(--hover); }
+.actions .gold { color: var(--ink); background: var(--leaf); border-color: var(--ink); font-weight: 600; }
+.actions .gold:hover:enabled { background: #f0c25a; }
+button:active:enabled:not([aria-disabled="true"]) { transform: translateY(1px); }
+button:disabled, [aria-disabled="true"] { cursor: default; }
+.actions button:disabled, .plain:disabled { color: var(--faint); background: var(--deep); border-color: #3b5488; }
+
+.price, .gains { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.amount { display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.short { color: #ffb09b; }
+
+/* --- Cosas apoyadas en el rollo --- */
+#things { position: absolute; left: 16px; bottom: calc(var(--tall, 112px) + 7px); display: flex; align-items: flex-end; gap: 6px; opacity: 0; visibility: hidden; transition: opacity .15s; }
+.near #things, .open #things { opacity: 1; visibility: visible; }
+.rolled #things { opacity: 0; visibility: hidden; }
+#things button { display: grid; justify-items: center; padding: 2px 9px 1px; color: var(--text); background: var(--surface); border: 2px solid var(--ink); border-radius: var(--snip); box-shadow: inset 0 0 0 1.5px #c99a3a; font-size: 13px; }
+#things button:hover { background: var(--hover); }
+#things .art { margin: -12px 0 -3px; }
+#things button:disabled { color: var(--faint); background: var(--deep); }
+#things button:disabled .art { opacity: .6; }
+.pips { display: flex; gap: 3px; margin: -1px 0 3px; }
+.pips i { width: 9px; height: 5px; background: var(--deep); border: 1px solid var(--edge); border-radius: 3px 2px 3px 2px; }
+.pips .full { background: var(--gold); border-color: var(--gold); }
+#things button.ready { background: var(--leaf); color: var(--ink); }
+
+/* --- Bolsa y flota, sobre el mapa --- */
+#purse, #fleet { position: absolute; bottom: 14px; color: var(--text); background: #1c2f5cf0; border: 2px solid var(--ink); border-radius: var(--snip); box-shadow: inset 0 0 0 1.5px #c99a3a; }
+#purse { left: 14px; display: flex; align-items: center; gap: 12px; padding: 5px 12px; font-size: 14.5px; cursor: default; }
+#purse .rate { color: var(--muted); font-size: 13px; }
+.rest #purse .more { display: none; }
+#fleet { right: 14px; display: grid; min-width: 150px; padding: 4px; }
+#fleet button { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; padding: 3px 9px; text-align: left; border-radius: var(--snip); }
+#fleet button:hover { background: var(--raised); }
+#fleet .state { color: var(--muted); font-variant-numeric: tabular-nums; }
+#fleet .calls .state { padding: 0 8px; color: #fff3d2; background: var(--red); border-radius: var(--snip); }
+#fleet .idle .state { color: var(--gold); }
+.rolled #purse, .rolled #fleet { display: none; }
+
+/* --- Nota al pasar por encima --- */
+#card { position: absolute; z-index: 2; display: grid; max-width: 290px; padding: 5px 12px 7px; pointer-events: none; color: var(--text); background: var(--deep); border: 2px solid var(--ink); border-radius: var(--snip); box-shadow: inset 0 0 0 1.5px #c99a3a; }
+#card strong { font: 400 21px/1.05 var(--hand); color: var(--gold); padding-top: 3px; }
+#card span:empty { display: none; }
+
+#hint { position: absolute; left: 50%; bottom: calc(var(--tall, 112px) + 26px); translate: -50%; padding: 10px 22px 11px; font-size: 15px; }
+.rolled #hint { display: none; }
+
+/* --- Rumbo, decisión y cuaderno --- */
+#sheet { position: absolute; z-index: 3; display: grid; gap: 9px; width: 372px; max-height: calc(100vh - 12px); padding: 13px 18px 16px; }
+#sheet > .cross { position: absolute; top: 9px; right: 9px; }
+#sheet h2 { padding-right: 26px; }
+.about { color: var(--muted); }
+.kinds { display: grid; gap: 5px; }
+.kind { display: grid; grid-template-columns: 40px 1fr; align-items: center; column-gap: 10px; padding: 4px 12px 4px 8px; text-align: left; background: var(--raised); border: 1.5px solid var(--edge); border-radius: var(--snip); }
+.kind .art { grid-row: span 2; }
+.kind strong { align-self: end; font-weight: 600; line-height: 1.2; }
+.kind span { align-self: start; font-size: 13px; line-height: 1.25; color: var(--muted); }
+.kind:hover:enabled { background: var(--hover); border-color: var(--gold); }
+.kind:disabled { opacity: .55; }
+.build { display: grid; gap: 5px; }
+.plain { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; text-align: left; }
+.plain small { width: 100%; color: var(--muted); }
+#sheet.ask { width: 336px; }
+#sheet.report { width: 430px; }
+.log { display: grid; gap: 7px; max-height: 330px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.find { display: grid; grid-template-columns: 58px 1fr; column-gap: 12px; align-items: center; }
+.find .art { grid-row: span 2; }
+.find strong { align-self: end; padding-top: 6px; font: 400 23px/.95 var(--hand); color: var(--gold); }
+.find span { align-self: start; }
+.rumor { padding-left: 24px; position: relative; color: var(--muted); }
+.rumor::before { content: "?"; position: absolute; left: 0; top: 1px; width: 17px; height: 17px; font: 700 13px/17px var(--body); text-align: center; color: var(--ink); background: var(--gold); border-radius: 50%; }
+/* El rumor de una maravilla lleva el mismo sol que en el mapa. */
+.rumor.sun { color: var(--gold); }
+.rumor.sun::before { background: #f3cf6a; box-shadow: 0 0 0 1.5px var(--ink), 0 0 0 4px var(--leaf); }
+.pot { display: flex; align-items: center; gap: 8px; font: 400 25px/1 var(--hand); color: var(--gold); }
+.gains { gap: 2px 16px; font-size: 16px; font-weight: 600; }
+#sheet.found { width: 340px; }
+
+/* --- Mapa del tesoro a la vista --- */
+#scrap { position: absolute; z-index: 1; left: 420px; bottom: calc(var(--tall, 112px) + 9px); padding: 11px 12px 9px; display: grid; gap: 6px; }
+#scrap .cross { position: absolute; top: 6px; right: 6px; background: var(--surface); }
+#scrap p { max-width: 224px; font-size: 13px; }
+.rest #scrap, .rolled #scrap { display: none; }
+.treasure { display: block; border: 1.5px solid var(--ink); border-radius: 9px 4px 12px 5px / 5px 11px 6px 9px; }
+
+/* --- Avisos --- */
+#papers { position: absolute; right: 14px; bottom: calc(var(--tall, 112px) + 28px); display: grid; justify-items: end; gap: 8px; }
+.slip { display: flex; align-items: center; gap: 8px; max-width: min(480px, calc(100vw - 28px)); padding: 9px 9px 9px 17px; }
+#alert { background: #7d2a1c; box-shadow: inset 0 0 0 3px #7d2a1c, inset 0 0 0 4.5px #f0c75e; }
+
+/* --- Astillero y atlas --- */
+dialog { position: fixed; inset: auto 0 12px; margin: 0 auto; padding: 14px 20px 18px; }
+dialog::backdrop { background: none; }
+dialog > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+dialog ul { padding: 0; list-style: none; }
+#yard { width: min(960px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; }
+.columns { display: grid; grid-template-columns: 1.5fr 1fr; gap: 24px; margin-top: 8px; }
+.wares { display: grid; gap: 6px; align-content: start; }
+.ware { display: grid; grid-template-columns: 46px 1fr auto; align-items: center; gap: 0 12px; padding: 6px 14px 6px 9px; text-align: left; background: var(--raised); border: 1.5px solid var(--gold); border-radius: var(--snip); }
+.ware .art { grid-row: span 3; }
+.ware strong { font-weight: 600; }
+.ware > span:not(.price) { grid-column: 2 / -1; color: var(--muted); font-size: 13px; }
+.ware .price { grid-column: 2 / -1; }
+.ware .level { color: var(--muted); }
+.ware:hover:not([aria-disabled="true"]) { background: var(--hover); }
+.ware[aria-disabled="true"] { background: var(--deep); border-color: #3b5488; }
+.done { color: var(--gold); }
+.legacy { grid-template-columns: 1fr auto; padding-left: 14px; }
+.legacy > span:not(.price), .legacy .price { grid-column: 1 / -1; }
+.legacy .price { color: var(--gold); }
+.routes { display: grid; gap: 8px; align-content: start; }
+.routes li { display: grid; grid-template-columns: 1fr auto auto; gap: 0 12px; padding: 5px 0; border-bottom: 1px solid #3b5488; }
+.routes li small { grid-row: 2; grid-column: 1 / -1; color: var(--muted); }
+.routes li b { font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+
+#board { width: min(820px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow-y: auto; }
+#board > * + * { margin-top: 10px; }
+.pleas { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px 26px; }
+.pleas li { display: grid; grid-template-rows: auto 1fr auto auto auto; gap: 7px; }
+.thanks { color: var(--gold); }
+.thanks:empty { display: none; }
+.pleas .price { font-size: 16px; }
+.pleas .actions { align-items: center; gap: 14px; }
+.pleas .actions .link { padding: 0; color: var(--gold); background: none; border: 0; }
+
+.chart { display: block; width: 100%; cursor: crosshair; }
+.chart:hover .thumb { border-color: var(--gold); }
+#atlas { width: min(1040px, calc(100vw - 24px)); height: calc(100vh - 24px); max-height: none; }
+#atlas[open] { display: flex; flex-direction: column; gap: 10px; }
+[role="tablist"] { display: flex; flex-wrap: wrap; gap: 3px; }
+[role="tab"] { padding: 6px 13px 0; font: 400 22px/1.25 var(--hand); color: var(--muted); border: 1.5px solid transparent; border-radius: var(--snip); }
+[role="tab"]:hover { background: var(--raised); color: var(--text); }
+[role="tab"][aria-selected="true"] { color: var(--ink); background: var(--leaf); border-color: var(--ink); }
+.page { flex: 1; min-height: 0; display: grid; gap: 10px; align-content: start; padding-right: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+.thumb { display: block; width: 100%; height: auto; border: 2px solid var(--ink); border-radius: 8px 5px 9px 6px; }
+.facts { display: flex; flex-wrap: wrap; gap: 4px 34px; }
+.facts dt { color: var(--muted); font-size: 13px; }
+.facts dd { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.leave { display: grid; gap: 9px; max-width: 74ch; }
+.entries { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px 20px; }
+.entry { display: grid; grid-template-columns: 58px 1fr; column-gap: 12px; align-content: center; min-height: 58px; }
+.entry .art { grid-row: span 3; align-self: center; }
+.entry strong { font-weight: 600; color: var(--gold); line-height: 1.25; }
+.entry span, .entry small { font-size: 13px; line-height: 1.3; color: var(--muted); }
+.entries li > strong { font-weight: 600; color: var(--gold); }
+.shadows { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.scraps { display: flex; flex-wrap: wrap; gap: 14px; }
+.scraps button { display: block; border-radius: 8px; }
+.scraps button:hover .treasure { border-color: var(--gold); }
+.legacies { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 7px; }
+figure { display: grid; gap: 4px; }
+figcaption { color: var(--muted); }
+textarea { width: 100%; padding: 8px 12px; resize: none; font: 12.5px/1.4 Consolas, monospace; color: var(--text); background: var(--deep); border: 1.5px solid var(--edge); border-radius: var(--snip); user-select: text; }
+
+@media (max-width: 760px) {
+  .columns { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #things { transition: none; }
+}

@@ -1,0 +1,132 @@
+@import "@testgames/core/base.css";
+
+/* La franja es un dibujo. Aquí solo están los papeles que van encima: avisos, cuaderno y carta. */
+:root {
+  color-scheme: light;
+  --surface: #fbf4e2;
+  --raised: #efe3c6;
+  --hover: #e6d5ac;
+  --edge: #b9a67e;
+  --faint: #6f6353;
+  --text: #1f2233;
+  --muted: #595263;
+  --lit: #1f4e9c;
+  --gold: #8a5a00;
+  --rosa: #c21a5f;
+  --signs: "Bahnschrift", "Arial Narrow", sans-serif;
+  --book: "Sitka Text", "Sitka Small", Constantia, Georgia, serif;
+}
+
+#app { position: static; display: block; height: 100%; padding: 0; border: 0; border-radius: 0; background: none; font: 400 14px/1.35 var(--signs); }
+#strip { position: absolute; left: 0; bottom: 0; display: block; }
+h2 { font: italic 700 17px/1.2 var(--book); }
+
+.paper, dialog { color: var(--text); background: var(--surface); border: 1.5px solid var(--text); border-radius: 3px; box-shadow: 0 0 0 3px var(--surface), 0 0 0 4px #1f223355, 0 5px 14px #1f223340; }
+.cross { flex: none; width: 28px; height: 28px; font: 600 22px/1 var(--signs); color: var(--rosa); border-radius: 3px; }
+.cross:hover { background: var(--raised); }
+.quiet { color: var(--muted); }
+
+#papers { position: absolute; left: 288px; bottom: 176px; display: grid; justify-items: start; gap: 10px; transition: bottom .25s; }
+.tall #papers { bottom: 236px; }
+.ducked #papers { bottom: 92px; }
+.paper { display: flex; align-items: center; gap: 8px; max-width: min(620px, calc(100vw - 320px)); padding: 7px 7px 7px 14px; }
+#alert { background: #ffdccf; }
+
+dialog { position: fixed; inset: auto 0 158px; margin: 0 auto; padding: 0; user-select: none; }
+dialog::backdrop { background: none; }
+
+/* --- Cuaderno --- */
+#album { width: min(1060px, calc(100vw - 24px)); height: min(388px, calc(100vh - 168px)); max-height: none; }
+#album[open] { display: flex; flex-direction: column; }
+#tabs { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px; background: var(--rosa); }
+#tabs [role="tab"] { margin-top: 6px; padding: 5px 16px 6px; font-weight: 600; font-size: 15px; color: #ffffff; border-radius: 3px 3px 0 0; }
+#tabs [role="tab"]:hover { background: #ffffff2e; }
+#tabs [aria-selected="true"], #tabs [aria-selected="true"]:hover { color: var(--text); background: var(--surface); }
+#tabs :focus-visible { outline-color: #fff; outline-offset: -3px; }
+#purse { margin-left: auto; margin-right: 8px; color: #fff; font-weight: 600; font-size: 15px; font-variant-numeric: tabular-nums; }
+#tabs .cross { color: #fff; }
+#tabs .cross:hover { background: #ffffff2e; }
+.tab { flex: 1; min-height: 0; padding: 8px 14px 10px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--edge) transparent; }
+
+#panel-album { display: grid; grid-template: auto 1fr / minmax(0, 1fr) 224px; gap: 6px 16px; }
+#panel-album[hidden], #panel-puesto[hidden] { display: none; }
+#pages { display: flex; gap: 4px; }
+#pages button { padding: 3px 10px; font-size: 13.5px; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
+#pages button:hover:enabled { color: var(--text); }
+#pages [aria-pressed="true"] { color: var(--text); border-color: var(--page); }
+#pages button:disabled { color: #8d8474; cursor: default; }
+#stamps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); align-content: start; gap: 8px; }
+
+/* Timbre: papel con el borde perforado. */
+.stamp { display: block; text-align: left; filter: drop-shadow(0 0 .6px var(--text)) drop-shadow(0 1.5px 1px #1f223340); }
+.stamp > span {
+  display: block; height: 142px; padding: 8px 8px 0; background: #fffdf6;
+  -webkit-mask: linear-gradient(#000 0 0) center / calc(100% - 9px) calc(100% - 9px) no-repeat, radial-gradient(circle, #0000 2.6px, #000 3px) -4px -4.4px / 8px 8.35px;
+  mask: linear-gradient(#000 0 0) center / calc(100% - 9px) calc(100% - 9px) no-repeat, radial-gradient(circle, #0000 2.6px, #000 3px) -4px -4.4px / 8px 8.35px;
+}
+.stamp canvas { display: block; width: 100%; height: 78px; }
+.stamp b { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: italic 700 12.5px/1.25 var(--book); }
+.stamp i { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; margin-top: 3px; font: 400 11.5px/1.18 var(--signs); font-stretch: condensed; color: var(--muted); }
+.stamp em { float: right; font-style: normal; font-size: 12.5px; line-height: 16px; letter-spacing: 0; color: #a87400; }
+.stamp.today > span { background: #fff0c4; }
+.stamp:hover, .stamp[aria-pressed="true"] { transform: translateY(-2px) rotate(-.6deg); }
+.stamp:focus-visible { outline-offset: 0; }
+
+#detail { grid-area: 1 / 2 / 3 / 3; display: flex; flex-direction: column; gap: 4px; padding-left: 16px; border-left: 1.5px dashed var(--edge); }
+#detail-bird { flex: none; width: 100%; height: 112px; }
+#detail-sci { font: italic 13px/1.2 var(--book); color: var(--muted); }
+#detail-note { line-height: 1.32; }
+#detail-facts { color: var(--muted); font-size: 13px; }
+
+.primary, .actions button { padding: 7px 14px; font-weight: 600; color: #fff; background: var(--lit); border-radius: 3px; }
+.primary { margin-top: auto; font-size: 15px; background: var(--rosa); }
+.primary:hover { background: #a3114c; }
+.actions { display: flex; gap: 10px; margin: 8px 0; }
+.actions button:hover { background: #173d7c; }
+
+/* --- Puesto --- */
+#panel-puesto { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 0 22px; }
+.row { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; width: 100%; padding: 5px 0 6px; text-align: left; border-bottom: 1.5px dotted var(--edge); }
+.row strong { font-weight: 600; }
+.row .price { font-weight: 700; font-variant-numeric: tabular-nums; color: var(--lit); }
+.row small { grid-column: 1 / -1; font-size: 12.5px; color: var(--muted); }
+.row:hover:enabled { background: var(--raised); }
+.row[aria-disabled="true"] { cursor: default; }
+.row[aria-disabled="true"] .price { color: var(--muted); }
+/* Lo que ya tienes, al final: arriba queda lo que se puede comprar. */
+#shop-upgrades, #shop-decor { display: flex; flex-direction: column; }
+.row.done { order: 1; }
+.row[hidden] { display: none; }
+.row.done strong::after { content: " ✓"; color: #2f7a63; }
+.dish { padding: 5px 0 8px; border-bottom: 1.5px dotted var(--edge); }
+.dish div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 4px; }
+.dish button { padding: 3px 2px; font-size: 12.5px; line-height: 1.2; background: var(--raised); border-radius: 3px; }
+.dish button:hover { background: var(--hover); }
+.dish [aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--lit); }
+.dish [aria-disabled="true"] { color: var(--faint); }
+
+/* --- Partida --- */
+#panel-partida { max-width: 640px; }
+#sound-row { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 15px; font-weight: 600; cursor: pointer; }
+#sound { width: 18px; height: 18px; accent-color: var(--lit); }
+#save-text { width: 100%; margin-top: 8px; padding: 8px 10px; resize: none; font: 13px/1.4 Consolas, monospace; color: var(--text); background: #fffdf6; border: 1.5px solid var(--edge); border-radius: 3px; user-select: text; }
+
+/* --- Carta --- */
+#letter { width: min(560px, calc(100vw - 24px)); padding: 18px 22px 20px; border-image: repeating-linear-gradient(-45deg, #c13c3c 0 12px, #fbf4e2 12px 20px, #2f6fae 20px 32px, #fbf4e2 32px 40px) 8; border-width: 8px; box-shadow: 0 0 0 1px var(--text), 0 6px 16px #1f223350; }
+#letter[open] { display: grid; gap: 8px; }
+#letter-text { font: 15px/1.4 var(--book); }
+#gifts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+#gifts button { display: flex; flex-direction: column; justify-content: flex-end; gap: 3px; padding: 10px 12px; text-align: left; background: #fffdf6; border: 1.5px solid var(--text); border-radius: 3px; }
+#gifts button:hover { background: #ffeeb8; }
+#gifts button:active { transform: translateY(1px); }
+#gifts strong { font: italic 700 15px/1.2 var(--book); }
+#gifts span { font-size: 12.5px; line-height: 1.25; color: var(--muted); }
+#gifts canvas { width: 78px; height: 58px; margin-bottom: 2px; }
+
+@media (max-width: 900px) {
+  #panel-album { grid-template-columns: minmax(0, 1fr); }
+  #detail { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #papers { transition: none; }
+}

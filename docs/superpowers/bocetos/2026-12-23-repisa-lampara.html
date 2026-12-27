@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto: la repisa de la lámpara</title>
+<style>
+  /* Madera de pino, papel, esmalte verde botella y grafito. El color de verdad lo ponen los pigmentos. */
+  :root {
+    --pine: #dfb27a; --pine-dark: #b98549; --ply: #8a5f33;
+    --paper: #fbfaf5; --paper-edge: #d9d6ca; --graphite: #35363b; --pencil: #7b7c80;
+    --enamel: #24493f; --enamel-dark: #17322b; --enamel-light: #3d6b5e; --brass: #c79a45;
+    --hand: "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
+    --label: "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 14px/1.35 var(--label); color: var(--graphite); background: #5d7f94; user-select: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid #1a6cd4; outline-offset: 3px; border-radius: 4px; }
+
+  /* Un escritorio de mentira: solo para ver que la repisa no lleva ventana. */
+  .desk { position: absolute; background: #eef1f4; border-radius: 6px 6px 0 0; }
+  .desk i { position: absolute; left: 40px; height: 7px; background: #cfd6dc; }
+  #bar { position: absolute; inset: auto 0 0; height: 40px; background: #dfe6eb; }
+
+  #stage { position: absolute; right: 10px; bottom: 44px; width: 790px; height: 600px; touch-action: none; }
+  #stage > * { position: absolute; }
+  svg { overflow: visible; display: block; }
+
+  #lava { pointer-events: none; }
+  #lampart, #lampfront { left: 262px; top: 78px; pointer-events: none; }
+  #glasshit { left: 285px; top: 122px; width: 144px; height: 264px; cursor: grab; }
+  #knob { left: 330px; top: 408px; width: 54px; height: 54px; cursor: grab; touch-action: none; }
+  #heat { left: 285px; top: 466px; width: 144px; text-align: center; font-size: 13px; color: #4a2f12; pointer-events: none; z-index: 2; }
+  #heat b { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* El encargo: una hoja apoyada en la pared. */
+  #order { left: 12px; top: 176px; width: 226px; height: 292px; padding: 14px 16px; transform: rotate(-2.2deg); transform-origin: 50% 100%; }
+  #order.over { transform: rotate(-0.6deg) scale(1.025); }
+  #order, #order.over { transition: transform .16s, opacity .16s; }
+  #order.leave { transform: translate(-40px, -30px) rotate(-14deg); opacity: 0; transition: transform .4s ease-in, opacity .4s; }
+  #order.jump { transform: translate(-20px, -16px) rotate(-8deg); opacity: 0; transition: none; }
+  #order > svg.sheet { position: absolute; inset: 0; z-index: -1; }
+  #order h2 { font: 600 16px/1.2 var(--hand); }
+  #words { font: 13.5px/1.45 var(--hand); margin-top: 3px; min-height: 60px; }
+  #thing { width: 128px; height: 112px; margin: 4px auto 0; }
+  #thing .paint { transition: fill .7s; }
+  #scrap { position: absolute; right: 12px; bottom: 16px; width: 48px; height: 48px; transform: rotate(5deg); }
+
+  /* Abanico de muestras. */
+  #fan { left: 456px; top: 40px; width: 300px; height: 330px; }
+  .blade { position: absolute; left: 133px; bottom: 12px; width: 44px; height: 236px; transform-origin: 50% calc(100% - 12px); transform: rotate(var(--turn)); transition: transform .28s cubic-bezier(.3,1.4,.5,1); }
+  .blade:hover, .blade.wanted { transform: rotate(var(--turn)) translateY(-16px); }
+  .blade > span { position: absolute; inset: 0; border-radius: 5px; background: var(--paper); border: 1px solid var(--paper-edge); overflow: hidden; }
+  .blade i { position: absolute; inset: 0 0 44px; background: var(--ink); }
+  .blade:not(.found) i { background: none; border-bottom: 1px dashed var(--pencil); }
+  .blade em { position: absolute; left: 50%; top: 82px; width: 74px; text-align: right; transform-origin: 0 0; transform: rotate(-90deg) translateY(-50%); font: 13px/1.2 var(--label); white-space: nowrap; color: var(--on); }
+  .blade:not(.found) em { color: #5f6065; }
+  .blade.new { animation: pop .7s; }
+  @keyframes pop { 35% { transform: rotate(var(--turn)) translateY(-40px) scale(1.08); } }
+  #rivet { left: 583px; top: 330px; width: 56px; height: 56px; }
+  #family { left: 630px; top: 352px; padding: 1px 7px 3px; background: var(--paper); border: 1.5px solid var(--graphite); font: 13px/1.3 var(--hand); white-space: nowrap; transform: rotate(-1.500deg); }
+
+  .jar { width: 50px; height: 78px; top: 393px; cursor: grab; }
+  .jar.closed { cursor: pointer; }
+  .jar .lid { transition: transform .15s; }
+  .jar:hover:not(.closed) .lid { transform: translateY(-7px); }
+  .jar.out .lid { opacity: 0; }
+  .tag { position: absolute; left: 50%; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  .hook { top: 484px; width: 74px; height: 108px; transform-origin: 50% 4px; }
+  .hook:hover { animation: sway .7s ease-in-out; }
+  .hook.bought { animation: sway .5s ease-in-out 2; }
+  @keyframes sway { 25% { rotate: 7deg; } 75% { rotate: -6deg; } }
+  .hook .price, .jar .price { font: 600 13px var(--label); fill: var(--graphite); text-anchor: middle; }
+  .hook .what { font: 11.5px var(--hand); fill: var(--graphite); text-anchor: middle; }
+  .cant .ticket { fill: #d8d5ca; }
+  .cant .price { fill: #77767a; }
+
+  #tin { left: 214px; top: 416px; width: 52px; height: 54px; cursor: default; transform-origin: 50% 100%; transition: transform .15s; }
+  #tin.over { transform: scale(1.12); }
+
+  #flag { left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 6; padding: 2px 9px 3px; background: var(--paper); border: 1.5px solid var(--graphite); border-radius: 12px 12px 12px 2px; font: 600 14px var(--label); white-space: nowrap; }
+  #flag.on { opacity: 1; }
+  #flag.close { background: #ffe07a; }
+  #blob { left: 0; top: 0; pointer-events: none; z-index: 5; display: none; }
+  #dropper { left: 0; top: 0; pointer-events: none; z-index: 5; display: none; }
+  #say { left: 24px; top: 82px; width: 214px; padding: 9px 13px 11px; background: var(--paper); border: 1.5px solid var(--graphite); border-radius: 18px 16px 18px 5px; font: 13.5px/1.4 var(--hand); opacity: 0; transform: translateY(8px); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 4; }
+  #say.on { opacity: 1; transform: none; }
+  #tip { left: 262px; top: 6px; width: 190px; padding: 5px 10px 7px; text-align: center; background: #ffe07a; font: 14px/1.35 var(--hand); transform: rotate(-1.200deg); pointer-events: none; }
+  #tip:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<div class="desk" style="left:40px;top:50px;width:640px;bottom:40px"><i style="top:60px;width:300px;height:14px"></i><i style="top:100px;width:520px"></i><i style="top:122px;width:480px"></i><i style="top:144px;width:535px"></i><i style="top:166px;width:410px"></i><i style="top:210px;width:500px"></i><i style="top:232px;width:530px"></i><i style="top:254px;width:260px"></i></div>
+<div id="bar"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="goo" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 30 -4.13" /></filter>
+</svg>
+
+<main id="stage">
+  <!-- Repisa -->
+  <svg class="cut" style="left:0;top:466px" width="790" height="60" aria-hidden="true">
+    <path d="M64 20h16v14c0 14-8 20-16 20zM712 20h16v34c-8 0-16-6-16-20z" fill="#2f3a38" />
+    <path d="M4 3h782v19H4z" fill="var(--pine)" />
+    <path d="M4 16h782v6H4z" fill="var(--pine-dark)" /><path d="M4 18.6h782" stroke="var(--ply)" stroke-width="1.4" />
+    <path d="M40 8c70 4 120-3 210 0M330 9c50-3 90 3 150 0M540 7c60 4 130 0 200 3" stroke="#cc9b5f" stroke-width="1.3" fill="none" />
+  </svg>
+
+  <div id="tip"></div>
+  <div id="say" role="status"></div>
+
+  <section id="order" aria-live="polite">
+    <svg class="sheet cut" width="226" height="292" aria-hidden="true">
+      <path d="M8 9l210-5 4 282-216 3z" fill="#0002" transform="translate(3 4)" /><path d="M6 7l212-4 3 284-217 2z" fill="var(--paper)" />
+      <path d="M196 3l22 0 0 22z" fill="#e4e1d5" />
+    </svg>
+    <h2 id="who"></h2><p id="words"></p>
+    <svg id="thing" viewBox="0 0 128 112"></svg>
+    <svg id="scrap" class="cut" viewBox="0 0 48 48" aria-hidden="true"><path d="M3 5l41-2 1 40-42 2z" fill="#fff" stroke="var(--paper-edge)" /><path id="scrapink" d="M7 8l33-1 1 24-34 1z" /></svg>
+  </section>
+
+  <div id="fan"></div>
+  <button id="rivet" type="button" aria-label="Cambiar de familia de colores"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="11" fill="var(--brass)" /><circle cx="25.500" cy="25.500" r="4" fill="#e9c981" /></svg></button>
+  <button id="family" type="button"></button>
+
+  <!-- Lámpara: parte de atrás -->
+  <svg id="lampart" width="190" height="396" viewBox="0 0 190 396" aria-hidden="true">
+    <path id="glow" d="M66 42L124 42C134 120 160 170 160 226C160 266 150 290 146 306H44C40 290 30 266 30 226C30 170 56 120 66 42Z" fill="#e4e5df" />
+  </svg>
+  <canvas id="lava" style="left:285px;top:122px;width:144px;height:264px"></canvas>
+  <svg id="lampfront" width="190" height="396" viewBox="0 0 190 396" aria-hidden="true">
+    <path d="M71 56C67 120 42 176 41 228C41 252 45 270 49 286" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".75" />
+    <path d="M52 296l3 6" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".75" />
+    <g class="cut">
+      <path d="M74 8C74 3 116 3 116 8L126 45C126 50 64 50 64 45Z" fill="var(--enamel)" /><path d="M104 5C112 5 116 6 116 8L126 45C126 47 118 48.500 108 49Z" fill="var(--enamel-dark)" /><path d="M80 12L73 40" stroke="var(--enamel-light)" stroke-width="5" stroke-linecap="round" />
+      <path d="M40 302H150L128 344C126 350 128 354 132 360L158 390H32L58 360C62 354 64 350 62 344Z" fill="var(--enamel)" />
+      <path d="M118 302H150L128 344C126 350 128 354 132 360L158 390H124L112 360C108 350 110 340 112 332Z" fill="var(--enamel-dark)" />
+      <path d="M36 299H154V307H36Z" fill="var(--brass)" /><path d="M36 299H70V307H36Z" fill="#e9c981" />
+    </g>
+  </svg>
+  <div id="glasshit"></div>
+  <button id="knob" type="button" role="slider" aria-label="Temperatura" aria-valuemin="0" aria-valuemax="10"><svg width="54" height="54" viewBox="0 0 54 54">
+    <path d="M10.500 42A23 23 0 1 1 43.500 42" fill="none" stroke="#f0ead6" stroke-width="2" stroke-dasharray="1.5 7.600" />
+    <circle cx="27" cy="28" r="17" fill="#efe6cf" /><path d="M27 45a17 17 0 0 0 17-17h-4a14 14 0 0 1-13 13z" fill="#cbbf9f" /><path id="needle" d="M27 26V14" stroke="#b5331f" stroke-width="4" stroke-linecap="round" /></svg></button>
+  <div id="heat"><b id="amount">0</b> de calor</div>
+
+  <div id="tin" title="Suelta aquí la cera que no quieras"><svg class="cut" width="52" height="54" viewBox="0 0 52 54"><path d="M5 9h42l-4 43H9z" fill="#9aa3a4" /><path d="M34 9h13l-4 43h-9z" fill="#7c8687" /><ellipse cx="26" cy="9" rx="21" ry="5" fill="#4b5253" /><path d="M8 24h36l-1.500 14h-33z" fill="var(--paper)" /><text x="26" y="35" text-anchor="middle" style="font:11px var(--hand)">restos</text></svg></div>
+
+  <div id="blob"><svg width="110" height="110" viewBox="-55 -55 110 110"><path /><ellipse cx="-7" cy="-8" rx="5" ry="3" transform="rotate(-35 -7 -8)" fill="#fff" opacity=".5" /></svg></div>
+  <div id="dropper"><svg width="40" height="92" viewBox="0 0 40 92"><path d="M20 88l-4-14V38h8v36z" fill="#e8f0f1" stroke="#6d7a7c" stroke-width="1.500" /><path id="dropink" d="M20 86l-3-12V52h6v22z" /><path d="M12 38h16v-7H12z" fill="#26292b" /><path d="M14 31c-5-10-3-26 6-26s11 16 6 26z" fill="#33383b" /></svg></div>
+  <div id="flag"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+
+/* ---------- Color: la misma mezcla de pintura del juego ---------- */
+const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+const scr = (c) => Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055));
+const PIGMENTS = ["ee2b4f", "ffdc1a", "1487e6", "f7f2ea", "1f1a28"].map((h) => [0, 2, 4].map((i) => Math.log(Math.max(0.004, lin(parseInt(h.slice(i, i + 2), 16) / 255)))));
+function mix(p) {
+  const total = p.reduce((a, b) => a + b, 0);
+  const [r, g, b] = [0, 1, 2].map((k) => Math.exp(p.reduce((s, x, i) => s + x * PIGMENTS[i][k], 0) / total));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const rgb = [scr(r), scr(g), scr(b)];
+  return { rgb, css: `rgb(${rgb.join(" ")})`, lab: [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s] };
+}
+const like = (a, b) => Math.max(0, 1 - Math.hypot(a.lab[0] - b.lab[0], a.lab[1] - b.lab[1], a.lab[2] - b.lab[2]) / 0.5);
+
+const FAMILIES = {
+  Atardeceres: { Mandarina: [1,1,0,0,0], Coral: [3,1,0,0,0], Miel: [1,3,0,0,0], Frambuesa: [3,0,1,0,0], Rubor: [1,0,0,3,0], Melocotón: [2,2,0,5,0], Vainilla: [0,2,0,5,0], Granate: [4,0,0,0,1], Malva: [2,0,1,4,0], Ocaso: [4,2,0,0,1] },
+  Océanos: { Laguna: [0,1,3,0,0], Índigo: [1,0,3,0,0], Espuma: [0,1,1,6,0], Celeste: [0,0,1,3,0], Abismo: [0,0,3,0,3], Turquesa: [0,1,3,3,0], Lavanda: [1,0,2,5,0], Marea: [0,1,6,0,1], Bruma: [1,2,4,12,1], Medianoche: [2,0,4,0,2] },
+  Bosques: { Brote: [0,3,1,0,0], Hoja: [0,1,1,0,0], Oliva: [1,2,1,0,0], Menta: [0,2,2,5,0], Musgo: [0,4,2,0,1], Pino: [0,2,3,0,2], Liquen: [1,4,2,5,0], Corteza: [2,3,1,0,3], Champiñón: [2,3,1,9,1], Helecho: [0,4,4,3,2] },
+  Minerales: { Teja: [2,1,1,0,0], Pizarra: [1,1,2,0,0], Ciruela: [1,0,1,0,0], Ocre: [1,5,0,0,1], Arena: [1,3,1,8,0], Cobre: [4,4,1,2,1], Cuarzo: [2,1,1,9,0], Amatista: [3,0,3,3,0], Hierro: [1,1,1,1,2], Plomo: [1,1,2,5,1] },
+};
+const BOOK = Object.entries(FAMILIES).flatMap(([family, r]) => Object.entries(r).map(([name, p]) => ({ name, family, p, color: mix(p) })));
+const recipe = (name) => BOOK.find((r) => r.name === name);
+
+/* ---------- Encargos ---------- */
+const THINGS = {
+  puerta: `<path d="M34 6h60v102H34z" fill="#c9c3b2"/><path class="paint" d="M40 12h48v96H40z"/><path d="M47 20h34v26H47zM47 56h34v42H47z" fill="none" stroke="#0003" stroke-width="3"/><circle cx="82" cy="62" r="3.500" fill="#c79a45"/>`,
+  rana: `<path class="paint" d="M14 104c-8 0-9-7-2-9 4-1 7-2 9-5-9-20 3-34 18-30l50 0c15-4 27 10 18 30 2 3 5 4 9 5 7 2 6 9-2 9H84c-4 0-6-3-5-6H49c1 3-1 6-5 6z"/><path class="paint" d="M20 50C20 36 28 30 34 26c0-22 26-24 28-6h4c2-18 28-16 28 6 6 4 14 10 14 24 0 18-20 26-44 26S20 68 20 50z"/><path d="M30 84c4 6 8 9 15 10M98 84c-4 6-8 9-15 10" fill="none" stroke="#0003" stroke-width="3" stroke-linecap="round"/><circle cx="48" cy="24" r="9" fill="#fff"/><circle cx="80" cy="24" r="9" fill="#fff"/><ellipse cx="50" cy="25" rx="5" ry="3.500" fill="#35363b"/><ellipse cx="78" cy="25" rx="5" ry="3.500" fill="#35363b"/><path d="M30 51c18 14 50 14 68 0" fill="none" stroke="#35363b" stroke-width="3" stroke-linecap="round"/><path d="M60 40h1M67 40h1" stroke="#35363b" stroke-width="3" stroke-linecap="round"/>`,
+  paraguas: `<path class="paint" d="M8 62C10 26 36 10 64 10s54 16 56 52c-8-8-20-8-28 0-8-8-20-8-28 0-8-8-20-8-28 0-8-8-20-8-28 0z"/><path d="M64 10v-6M64 58v36c0 14-18 14-18 2" fill="none" stroke="#35363b" stroke-width="4" stroke-linecap="round"/><path d="M36 62c2-26 14-42 28-52 14 10 26 26 28 52" fill="none" stroke="#0002" stroke-width="3"/>`,
+  barco: `<path d="M62 6v66" stroke="#8a5f33" stroke-width="4"/><path d="M66 10l36 54H66zM58 20v44H28z" fill="#f1ece0" stroke="#cfc8b6"/><path class="paint" d="M8 72h112c-6 20-18 30-32 30H40C24 102 14 92 8 72z"/><path d="M12 84h104" stroke="#fff8" stroke-width="4"/>`,
+  tetera: `<path class="paint" d="M30 40c10-10 54-10 64 0 14 20 8 50-8 58H40c-18-8-24-38-10-58z"/><path class="paint" d="M92 58l24-16 6 6-24 34z"/><path d="M30 48C6 40 2 78 32 82" fill="none" stroke="#35363b" stroke-width="6" stroke-linecap="round"/><path d="M40 33c10-8 34-8 46 0" fill="none" stroke="#0003" stroke-width="4"/><circle cx="63" cy="20" r="7" fill="#c79a45"/>`,
+  sillon: `<path class="paint" d="M26 14c20-6 56-6 76 0 6 14 4 34 2 48H24c-2-14-4-34 2-48z"/><path d="M28 56h72v24H28z" fill="#0002"/><path class="paint" d="M26 54h76v22H26z"/><path class="paint" d="M6 48c0-12 22-12 22 0v46H10zM100 48c0-12 22-12 22 0l-4 46h-18z"/><path class="paint" d="M20 76h88v18H20z"/><path d="M28 77h72" stroke="#0003" stroke-width="3"/><path d="M20 96l-4 12M108 96l4 12" stroke="#8a5f33" stroke-width="6" stroke-linecap="round"/>`,
+  calcetin: `<path class="paint" d="M44 8h40v52c0 8 4 10 14 16 18 10 14 30-4 30-16 0-50-10-50-32z"/><path d="M42 6h44v15H42z" fill="#f1ece0" stroke="#cfc8b6"/><path d="M84 62c-12 0-18 6-20 16" fill="none" stroke="#0003" stroke-width="3" stroke-dasharray="4 4"/>`,
+  maceta: `<path d="M64 60C62 40 40 40 34 24c18-2 30 8 31 24 2-22 14-32 34-32-2 20-16 28-32 30z" fill="#6d9257"/><path class="paint" d="M34 66h60l-8 42H42z"/><path class="paint" d="M28 56h72v14H28z"/><path d="M34 71h60" stroke="#0003" stroke-width="3"/>`,
+};
+const ORDERS = [
+  ["Hoja", "rana", "Nico, 6 años", "Es una rana. Las ranas son verdes, por si no sabía."],
+  ["Mandarina", "puerta", "Peluquería Lola", "Para la puerta. Que se vea desde el autobús."],
+  ["Ciruela", "paraguas", "Sra. Ferrán", "Quiero un paraguas serio, pero con vicio."],
+  ["Coral", "calcetin", "Tomás", "El calcetín izquierdo. El derecho lo perdí en 2019."],
+  ["Laguna", "barco", "Capitán Ruiz", "Que no sea azul mar. Ya lo perdí una vez."],
+  ["Oliva", "sillon", "Marga", "Ya tiene manchas de aceite. A ver si así no se notan."],
+  ["Miel", "tetera", "Don Anselmo", "Para mi suegra. Alegre, pero que no se note."],
+  ["Pizarra", "maceta", "Vivero Sur", "La planta es muy sosa. No la opaque."],
+].map(([color, thing, who, words]) => ({ color, thing, who, words }));
+const PERFECT = ["Es exactamente ese. Me da un poco de miedo.", "¡Ese! No toque nada más.", "Perfecto. Se lo contaré a mi vecina, que es peor."];
+const GOOD = ["Casi, casi. De noche nadie lo nota.", "No es el que pedí, pero me gusta más.", "Muy bien. Mi marido dirá que es el mismo de antes."];
+const MEH = ["Bueno. Es un color, eso seguro.", "Lo acepto porque tengo prisa."];
+const NO = ["Eso es otro color. No me enfado, pero es otro.", "Mmm. No. Pruebe a mirar la muestra.", "¿Lo ha hecho con los ojos cerrados?"];
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+
+/* ---------- Estado ---------- */
+const state = { heat: 60, temp: 0.4, order: 0, own: null, found: new Set(), family: "Atardeceres", bonus: 1, white: false, black: false, glitter: 0, cap: 6 };
+const goal = () => (state.own ? recipe(state.own) : recipe(ORDERS[state.order].color));
+
+/* ---------- La lámpara ---------- */
+const GLASS = { w: 144, h: 264 };
+const half = (y) => (y < 124 ? 29 + (y / 124) * 24 : y < 184 ? 53 + ((y - 124) / 60) * 11 : 64 - ((y - 184) / 80) * 13) - 4;
+const size = (b) => 21 * Math.cbrt(b.p.reduce((a, x) => a + x, 0) * b.k);
+let bubbles = [];
+function add(p, x, y, k = 1) { const b = { p, k, c: mix(p), rgb: mix(p).rgb.slice(), x, y, vx: 0, vy: 0, t: Math.random(), r: 2, rest: 0 }; bubbles.push(b); return b; }
+[[1,0,0],[0,1,0],[0,0,1],[1,0,0],[0,1,0],[0,0,1]].forEach((p, i) => add([...p, 0, 0], 42 + (i % 3) * 30, 238 - Math.floor(i / 3) * 34));
+let held = null, dropper = null, pointer = { x: 0, y: 0, sx: 0, sy: 0 }, hover = null;
+
+function join(a, b) {
+  const wa = size(a) ** 3, wb = size(b) ** 3, s = wb / (wa + wb);
+  // Pesa la cera de cada una, no solo el pigmento.
+  const ta = a.p.reduce((n, x) => n + x, 0), tb = b.p.reduce((n, x) => n + x, 0), wax = ta * a.k + tb * b.k;
+  a.p = a.p.map((x, i) => x * a.k + b.p[i] * b.k); a.k = 1;
+  const now = a.p.reduce((n, x) => n + x, 0); a.k = wax / now;
+  if (a !== held) { a.x += (b.x - a.x) * s; a.y += (b.y - a.y) * s; a.vx = a.vx * (1 - s) + b.vx * s; a.vy = a.vy * (1 - s) + b.vy * s; }
+  a.c = mix(a.p); a.squash = 1; bubbles.splice(bubbles.indexOf(b), 1);
+  state.heat += 6 * state.bonus; tell(1);
+}
+function split(b) {
+  if (size(b) < 14) return;
+  b.p = b.p.map((x) => x / 2); const c = add(b.p.slice(), b.x + 12, b.y, b.k); c.r = b.r * 0.8; b.x -= 12; b.vx = -40; c.vx = 40; b.rest = c.rest = 2.5; c.t = b.t;
+}
+function step(dt) {
+  for (const b of bubbles) {
+    b.rest = Math.max(0, b.rest - dt); b.squash = Math.max(0, (b.squash ?? 0) - dt * 2.5);
+    const r = size(b); b.r += (r - b.r) * Math.min(1, dt * 8);
+    b.rgb = b.rgb.map((v, i) => v + (b.c.rgb[i] - v) * Math.min(1, dt * 9));
+    if (b === held) {
+      if (held.out) continue;
+      const tx = pointer.x - 285, ty = pointer.y - 122; b.vx = (tx - b.x) * 14; b.vy = (ty - b.y) * 14;
+    } else {
+      const heatUp = 0.06 + state.temp * 0.5;
+      if (b.y > GLASS.h - r - 14) b.t = Math.min(1, b.t + dt * heatUp); else if (b.y < r + 20) b.t = Math.max(0, b.t - dt * 0.3);
+      b.vy += (-(b.t - 0.5) * (50 + 110 * state.temp) - b.vy * 0.9) * dt; b.vx += ((Math.random() - 0.5) * (30 + 120 * state.temp) - b.vx * 0.8) * dt;
+    }
+    b.x += b.vx * dt; b.y += b.vy * dt;
+    if (b.y < r) { b.y = r; b.vy = Math.max(0, b.vy); } if (b.y > GLASS.h - r - 2) { b.y = GLASS.h - r - 2; b.vy = Math.min(0, b.vy); }
+    if (b !== held && half(b.y) < r) { b.vy += 260 * dt; }
+    const reach = Math.max(0, half(b.y) - r), side = b.x - GLASS.w / 2; if (Math.abs(side) > reach) { b.x = GLASS.w / 2 + Math.sign(side) * reach; b.vx *= -0.4; }
+  }
+  for (let i = 0; i < bubbles.length; i++) for (let j = i + 1; j < bubbles.length; j++) {
+    const a = bubbles[i], b = bubbles[j]; if (a === held || b === held) continue; // La que llevas en la mano pasa por encima.
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.1, over = size(a) + size(b) - d; if (over <= 0) continue;
+    const crash = Math.hypot(a.vx - b.vx, a.vy - b.vy) > 95 && !a.rest && !b.rest;
+    if (crash) { join(a, b); return; }
+    const push = (over * 5 * dt * 10) / d; a.vx -= dx * push * 0.4; a.vy -= dy * push * 0.4; b.vx += dx * push * 0.4; b.vy += dy * push * 0.4;
+  }
+}
+let drip = 0;
+function refill(dt) {
+  drip += dt; if (drip < 5 || bubbles.length >= state.cap) return; drip = 0;
+  add([0, 1, 2, 3, 4].map((i) => +(i === refill.next)), 60 + Math.random() * 24, 246); refill.next = (refill.next + 1) % 3;
+}
+refill.next = 0;
+
+/* ---------- Dibujo de la cera ---------- */
+const canvas = $("lava"), ctx = canvas.getContext("2d"), layer = document.createElement("canvas"), lx = layer.getContext("2d"), wax = document.createElement("canvas"), wx = wax.getContext("2d");
+const dpr = Math.max(1, devicePixelRatio); for (const c of [canvas, layer, wax]) { c.width = GLASS.w * dpr; c.height = GLASS.h * dpr; }
+const outline = new Path2D("M43 0H101C111 78 137 126 137 184C137 222 128 246 124 264H20C16 246 7 222 7 184C7 126 33 78 43 0Z");
+const sparks = Array.from({ length: 60 }, () => ({ x: Math.random() * 144, y: Math.random() * 264, s: 0.6 + Math.random(), v: 4 + Math.random() * 9 }));
+function draw(now) {
+  lx.setTransform(1, 0, 0, 1, 0, 0); lx.clearRect(0, 0, layer.width, layer.height); lx.setTransform(dpr, 0, 0, dpr, 0, 0); lx.globalCompositeOperation = "lighter";
+  for (const b of bubbles) { if (b === held && held.out) continue;
+    const r = b.r * (1 + 0.12 * Math.sin((b.squash ?? 0) * 12) * (b.squash ?? 0)), g = lx.createRadialGradient(b.x, b.y, 0, b.x, b.y, r * 1.5); const c = b.rgb.map(Math.round).join(" ");
+    for (const d of [0, 0.25, 0.5, 0.75, 1]) g.addColorStop(d, `rgb(${c} / ${0.5 * (1 - d * d) ** 2})`); lx.fillStyle = g; lx.fillRect(b.x - r * 1.5, b.y - r * 1.5, r * 3, r * 3); }
+  wx.setTransform(1, 0, 0, 1, 0, 0); wx.clearRect(0, 0, wax.width, wax.height); wx.filter = "url(#goo)"; wx.drawImage(layer, 0, 0); wx.filter = "none";
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, 144, 264); ctx.save(); ctx.clip(outline);
+  const warm = ctx.createLinearGradient(0, 264, 0, 110); warm.addColorStop(0, `rgb(255 214 140 / ${0.25 + 0.6 * state.temp})`); warm.addColorStop(1, "rgb(255 214 140 / 0)"); ctx.fillStyle = warm; ctx.fillRect(0, 0, 144, 264);
+  ctx.drawImage(wax, 0, 0, 144, 264);
+  for (let i = 0; i < state.glitter * 20 && i < sparks.length; i++) { const p = sparks[i], y = (p.y + (now / 1000) * p.v) % 264, on = Math.sin(now / 300 + i * 2) > 0.2; ctx.fillStyle = on ? "#c79a45" : "#fff"; ctx.fillRect(p.x + 4 * Math.sin(now / 900 + i), y, p.s * 1.8, p.s * 1.8); }
+  ctx.fillStyle = "rgb(255 255 255 / .42)"; for (const b of bubbles) { if (b === held && held.out) continue; ctx.beginPath(); ctx.ellipse(b.x - b.r * 0.34, b.y - b.r * 0.4, b.r * 0.22, b.r * 0.12, -0.7, 0, 7); ctx.fill(); }
+  for (const ring of [held, hover]) if (ring && !ring.out && bubbles.includes(ring)) { ctx.strokeStyle = "#35363b"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 3]); ctx.lineDashOffset = -now / 60; ctx.beginPath(); ctx.arc(ring.x, ring.y, ring.r + 2, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+  ctx.restore();
+  if (held?.out) { const b = held, el = $("blob"); el.style.display = "block"; el.style.translate = `${pointer.x - 55}px ${pointer.y - 55}px`; el.querySelector("path").setAttribute("d", blobby(b.r, now)); el.querySelector("path").setAttribute("fill", `rgb(${b.rgb.map(Math.round).join(" ")})`); } else $("blob").style.display = "none";
+}
+function blobby(r, now) {
+  const pts = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2, q = r * (1 + 0.07 * Math.sin(now / 170 + i * 1.9)); return [q * Math.cos(a), q * Math.sin(a) * 1.05]; });
+  const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; let d = `M${mid(pts[7], pts[0])}`; pts.forEach((p, i) => (d += `Q${p} ${mid(p, pts[(i + 1) % 8])}`)); return d + "Z";
+}
+
+/* ---------- Manos ---------- */
+const at = (e) => { const b = stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+const inGlass = (p) => p.x > 285 && p.x < 429 && p.y > 118 && p.y < 390;
+const touching = (p, el) => { const b = $(el).getBoundingClientRect(), s = stage.getBoundingClientRect(); return p.x > b.left - s.left && p.x < b.right - s.left && p.y > b.top - s.top && p.y < b.bottom - s.top; };
+const under = (p, slack = 5) => { let best = null, near = slack; for (const b of bubbles) { if (b === held) continue; const d = Math.hypot(p.x - 285 - b.x, p.y - 122 - b.y) - size(b); if (d < near) { near = d; best = b; } } return best; };
+
+$("glasshit").addEventListener("pointerdown", (e) => { const b = under(at(e)); if (!b) return; e.preventDefault(); pointer = { ...at(e) }; held = b; held.out = false; stage.setPointerCapture(e.pointerId); stage.style.cursor = "grabbing"; });
+$("glasshit").addEventListener("dblclick", (e) => { const b = under(at(e)); if (b) { split(b); tell(3); } });
+stage.addEventListener("pointermove", (e) => {
+  pointer = { ...at(e) };
+  if (held) { held.out = !inGlass(pointer); $("order").classList.toggle("over", held.out && touching(pointer, "order")); $("tin").classList.toggle("over", held.out && touching(pointer, "tin")); }
+  hover = inGlass(pointer) ? under(dropper ? { x: pointer.x, y: pointer.y + 4 } : pointer, held ? 0 : 5) : null;
+});
+stage.addEventListener("pointerup", () => {
+  stage.style.cursor = ""; $("order").classList.remove("over"); $("tin").classList.remove("over");
+  if (dropper) { dropper.jar.classList.remove("out"); dropper = null; $("dropper").style.display = "none"; }
+  if (!held) return; const b = held, target = inGlass(pointer) ? under(pointer, 0) : null; held = null;
+  if (target) { target.rest = 0.6; join(target, b); target.t = 0.35; return; }
+  if (b.out) {
+    b.out = false;
+    if (touching(pointer, "order") && deliver(b)) { bubbles.splice(bubbles.indexOf(b), 1); drip = 3; return; }
+    if (touching(pointer, "tin")) { bubbles.splice(bubbles.indexOf(b), 1); state.heat += 3; drip = 3.5; return; }
+    b.x = 72; b.y = size(b); b.vy = 60; b.vx = 0; b.t = 0; b.squash = 1;
+  }
+  b.rest = 0.4;
+});
+
+/* ---------- Frascos ---------- */
+const INKS = ["#ee2b4f", "#ffdc1a", "#1487e6", "#f7f2ea", "#1f1a28"], NAMES = ["Rojo", "Amarillo", "Azul", "Blanco", "Negro"], LOCK = { 3: ["white", 250], 4: ["black", 900] };
+const jars = NAMES.map((name, i) => {
+  const el = document.createElement("button"); el.type = "button"; el.className = "jar"; el.style.left = `${476 + i * 60}px`; el.ariaLabel = name;
+  el.innerHTML = `<svg width="50" height="78" viewBox="0 0 50 78"><g class="cut"><path d="M12 24h26v8c8 3 9 8 9 14v26c0 4-2 5-5 5H8c-3 0-5-1-5-5V46c0-6 1-11 9-14z" fill="#e7eeee"/><path d="M5 48c12-4 28 4 40 0v23c0 3-1 4-4 4H9c-3 0-4-1-4-4z" fill="${INKS[i]}"/><path d="M9 38c-2 4-2 8-2 22" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M11 20h28v7H11z" fill="#26292b"/></g><g class="lid"><path d="M19 20c-4-8-2-19 6-19s10 11 6 19z" fill="#33383b"/></g>${LOCK[i] ? `<g class="lock"><path d="M10 18l30 6v26l-30-6z" fill="#0000"/><path class="ticket cut" d="M4 50h42v19H4z" fill="var(--paper)" stroke="var(--graphite)"/><text class="price" x="25" y="64">${LOCK[i][1]}</text></g>` : ""}</svg>`;
+  el.addEventListener("pointerdown", (e) => {
+    const lock = LOCK[i]; if (lock && !state[lock[0]]) { if (pay(lock[1])) { state[lock[0]] = true; el.querySelector(".lock").remove(); refresh(); } return; }
+    e.preventDefault(); dropper = { i, jar: el }; pointer = at(e); el.classList.add("out"); $("dropink").setAttribute("fill", INKS[i]); stage.setPointerCapture(e.pointerId);
+  });
+  stage.append(el); return el;
+});
+const pay = (price) => (state.heat >= price ? ((state.heat -= price), true) : false);
+function pour(dt) {
+  if (!dropper) return; const el = $("dropper"); el.style.display = "block"; const b = inGlass(pointer) ? under({ x: pointer.x, y: pointer.y + 4 }) : null;
+  el.style.translate = `${pointer.x - 20 + (b ? Math.sin(performance.now() / 40) : 0)}px ${pointer.y - 84}px`; if (!b) return;
+  // Mientras aprietas, entra pigmento: hay que soltar a tiempo.
+  b.p[dropper.i] += dt * 0.75; b.k = Math.max(0.55, b.k * (1 - dt * 0.12)); b.c = mix(b.p); b.vx *= 0.9; b.vy *= 0.85; tell(2);
+}
+
+/* ---------- Cosas colgadas: las mejoras ---------- */
+const HANGING = [
+  { what: "Cera", does: "Cabe una bola más en la lámpara", price: 60, grow: 1.7, act: () => state.cap++, art: `<path d="M16 34l40-4 4 34-46 3z" fill="#f2d7a4"/><path d="M16 34l40-4 1 9-41 4z" fill="#fbe9c6"/><path d="M36 32l2 34" stroke="#d3ac6b" stroke-width="2"/>` },
+  { what: "Bobina", does: "Todo da un 25 % más de calor", price: 90, grow: 1.6, act: () => (state.bonus *= 1.25), art: `<path d="M22 30v8c0 5 28 1 28 8s-28 3-28 9 28 2 28 8v5" fill="none" stroke="#b5542c" stroke-width="6" stroke-linecap="round"/><path d="M22 30v8c0 5 28 1 28 8" fill="none" stroke="#e08a5a" stroke-width="2"/>` },
+  { what: "Purpurina", does: "Brilla, y cada bola calienta más", price: 140, grow: 2, act: () => state.glitter++, art: `<path d="M17 32h38l4 36H13z" fill="#dfe9ea" stroke="#9fb0b2"/><path d="M15 50h42l2 18H13z" fill="#d6ac52"/><path d="M22 56h3v3h-3zM34 54h3v3h-3zM46 58h3v3h-3zM28 62h3v3h-3zM41 63h3v3h-3z" fill="#fff"/><path d="M17 30h38v6H17z" fill="#b5331f"/>` },
+];
+const hooks = HANGING.map((h, i) => {
+  const el = document.createElement("button"); el.type = "button"; el.className = "hook"; el.style.left = `${476 + i * 92}px`; el.ariaLabel = `Comprar ${h.what}`;
+  el.innerHTML = `<svg width="74" height="108" viewBox="0 0 74 108"><path d="M37 2v10c0 7 9 7 9 1" fill="none" stroke="#2f3a38" stroke-width="3" stroke-linecap="round"/><path d="M37 14L20 32M37 14l17 18" stroke="#8a7a5c" stroke-width="1.500"/><g class="cut">${h.art}<path class="ticket" d="M5 72h64v33H5z" fill="var(--paper)" stroke="var(--graphite)"/></g><text class="what" x="37" y="85">${h.what}</text><text class="price" x="37" y="100"></text></svg>`;
+  el.addEventListener("click", () => { if (!pay(h.price)) return; h.act(); h.price = Math.ceil(h.price * h.grow); el.classList.remove("bought"); void el.offsetWidth; el.classList.add("bought"); refresh(); });
+  el.addEventListener("pointerenter", () => ($("tip").textContent = h.does)); el.addEventListener("pointerleave", () => ($("tip").textContent = TIPS[tip]));
+  stage.append(el); return { el, h };
+});
+
+/* ---------- Abanico ---------- */
+function fan() {
+  $("family").textContent = `${state.family}, ${BOOK.filter((r) => r.family === state.family && state.found.has(r.name)).length} de 10`;
+  $("fan").replaceChildren(...BOOK.filter((r) => r.family === state.family).map((r, i) => {
+    const el = document.createElement("button"); el.type = "button"; el.className = "blade"; el.style.setProperty("--turn", `${-50 + i * 10.4}deg`); el.style.setProperty("--ink", r.color.css); el.style.setProperty("--on", r.color.lab[0] > 0.62 ? "#26272b" : "#fff");
+    if (state.found.has(r.name)) el.classList.add("found"); if (r.name === state.own) el.classList.add("wanted"); if (r.name === fan.fresh) el.classList.add("new");
+    el.innerHTML = `<span><i></i><em>${r.name}</em></span>`; el.title = state.found.has(r.name) ? r.name : `Buscar ${r.name}`;
+    el.addEventListener("click", () => { if (state.found.has(r.name)) return; state.own = state.own === r.name ? null : r.name; showOrder(); fan(); }); return el;
+  })); fan.fresh = null;
+}
+const nextFamily = () => { const names = Object.keys(FAMILIES); state.family = names[(names.indexOf(state.family) + 1) % names.length]; fan(); };
+$("rivet").addEventListener("click", nextFamily); $("family").addEventListener("click", nextFamily);
+
+/* ---------- Encargo en curso ---------- */
+function showOrder() {
+  const o = ORDERS[state.order], own = state.own;
+  $("who").textContent = own ? "Para el abanico" : o.who; $("words").textContent = own ? `Falta ${own}. Trae una bola que se le parezca.` : o.words;
+  $("thing").innerHTML = own ? `<path class="paint" d="M34 14c30-10 60 2 66 32 6 34-20 54-46 50-34-4-52-62-20-82z"/>` : THINGS[o.thing]; for (const p of $("thing").querySelectorAll(".paint")) p.style.fill = "#ece8dc";
+  $("scrapink").setAttribute("fill", goal().color.css);
+}
+function discover(c) { const hit = BOOK.filter((r) => !state.found.has(r.name)).map((r) => ({ r, l: like(r.color, c) })).sort((a, b) => b.l - a.l)[0]; if (!hit || hit.l < 0.95) return; state.found.add(hit.r.name); state.family = hit.r.family; fan.fresh = hit.r.name; fan(); }
+let talk = 0;
+function say(text) { $("say").textContent = text; $("say").classList.add("on"); clearTimeout(talk); talk = setTimeout(() => $("say").classList.remove("on"), 3600); }
+function deliver(b) {
+  const l = like(b.c, goal().color); if (l < 0.8) { say(any(NO)); return false; }
+  for (const p of $("thing").querySelectorAll(".paint")) p.style.fill = b.c.css;
+  say(any(l >= 0.95 ? PERFECT : l >= 0.88 ? GOOD : MEH)); state.heat += Math.round((l >= 0.95 ? 160 : l >= 0.88 ? 90 : 40) * state.bonus); discover(b.c); tell(4); refresh();
+  setTimeout(() => $("order").classList.add("leave"), 2300);
+  setTimeout(() => { if (state.own) state.own = null; else state.order = (state.order + 1) % ORDERS.length; showOrder(); fan(); $("order").classList.replace("leave", "jump"); void $("order").offsetWidth; $("order").classList.remove("jump"); }, 2900); return true;
+}
+
+/* ---------- Perilla ---------- */
+function setTemp(t) { state.temp = Math.min(1, Math.max(0, t)); $("needle").setAttribute("transform", `rotate(${-135 + state.temp * 270} 27 28)`); $("knob").ariaValueNow = Math.round(state.temp * 10); }
+$("knob").addEventListener("pointerdown", (e) => { const el = $("knob"); el.setPointerCapture(e.pointerId); const from = { y: e.clientY, x: e.clientX, t: state.temp }; const move = (m) => setTemp(from.t + (from.y - m.clientY + m.clientX - from.x) / 130); el.addEventListener("pointermove", move); el.addEventListener("pointerup", () => el.removeEventListener("pointermove", move), { once: true }); });
+$("knob").addEventListener("wheel", (e) => setTemp(state.temp - Math.sign(e.deltaY) * 0.08)); $("knob").addEventListener("keydown", (e) => { const d = { ArrowUp: 0.1, ArrowRight: 0.1, ArrowDown: -0.1, ArrowLeft: -0.1 }[e.key]; if (d) setTemp(state.temp + d); });
+
+/* ---------- Pistas: una cada vez, y solo hasta que lo haces ---------- */
+const TIPS = ["Agarra una bola de cera y suéltala encima de otra", "Lleva el gotero de un frasco hasta una bola. Suelta a tiempo", "Doble clic parte una bola en dos", "Saca una bola y llévala al encargo", ""];
+let tip = 0; function tell(done) { if (done <= tip) return; tip = done; $("tip").textContent = TIPS[tip]; }
+$("tip").textContent = TIPS[0];
+
+function refresh() {
+  $("amount").textContent = Math.floor(state.heat).toLocaleString("es");
+  for (const { el, h } of hooks) { const t = el.querySelector(".price"); if (t.textContent !== String(h.price)) t.textContent = h.price; el.classList.toggle("cant", state.heat < h.price); }
+  jars.forEach((el, i) => { const lock = LOCK[i]; const closed = !!lock && !state[lock[0]]; el.classList.toggle("closed", closed); el.classList.toggle("cant", closed && state.heat < lock[1]); });
+}
+function flag() {
+  const b = held ?? hover, el = $("flag"); if (!b) { el.classList.remove("on"); return; }
+  const l = like(b.c, goal().color), x = b.out ? pointer.x : 285 + b.x, y = b.out ? pointer.y : 122 + b.y; el.textContent = l >= 0.95 ? "¡Ese!" : l >= 0.88 ? `Casi, ${Math.floor(l * 100)} %` : `${Math.floor(l * 100)} %`;
+  el.classList.toggle("close", l >= 0.88); el.classList.add("on"); el.style.translate = `${x + b.r * 0.8}px ${y - b.r - 24}px`;
+}
+
+let last = performance.now(), tick = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt); refill(dt); pour(dt); draw(now); flag();
+  state.heat += bubbles.length * (0.25 + state.temp * 0.6) * state.bonus * (1 + state.glitter * 0.3) * dt; if ((tick += dt) > 0.2) { tick = 0; refresh(); } requestAnimationFrame(frame);
+}
+setTemp(0.4); showOrder(); fan(); refresh(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

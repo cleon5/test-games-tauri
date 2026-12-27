@@ -1,0 +1,137 @@
+# Las frases que cuelgan del cordel, una por línea. Puedes añadir las tuyas.
+# Cada hueco pide una clase de palabra, uno o dos por frase:
+#   {inf} besar     {ger} besando     {masc} besado     {fem} besada     {plural} besos
+#   {animal}        {comida}          {color}           {cuerpo}         {insulto}
+# Una línea con otro hueco, o demasiado larga para el cordel, no sale.
+
+# Solo temas: salen desde el primer minuto.
+Mi jefe tiene cara de {animal}
+Helado con sabor a {animal}
+No es amor, es {comida}
+Receta de la abuela: {comida} con {animal}
+Mi psicólogo es un {insulto}
+¡{insulto}! ¡Devuélveme mi {comida}!
+Se busca {animal} que toque el piano
+Sopa de {cuerpo} de {animal}
+Aquí vive un {insulto}. No llamar
+Perfume con olor a {comida}
+Hoy me siento muy {color}
+Cuidado con el perro: come {comida}
+Desayuno {comida} y ceno {comida}
+Busco pareja. Que no sea {animal}
+Crema de {animal} para la cara
+Mi abuela guarda {comida} en el zapato
+Tu horóscopo: {animal} y {comida}
+Nunca le des {comida} a un {insulto}
+Reunión urgente. Tema: {comida}
+Se me ha puesto la cara {color}
+Vendo moto. Acepto {comida}
+Hay {comida} en mi impresora
+Mitad {animal}, mitad {insulto}
+Bailo como {animal} en patines
+La contraseña del wifi es {animal}
+Talla única: {insulto}
+De mayor quiero ser {animal}
+Mi gato me llama {insulto}
+Dieta milagro: solo {comida}
+Detesto el {color}. Firmado: un toro
+Regalo {animal}. Casi no muerde
+El poeta comparó mi {cuerpo} con {comida}
+Juro que yo no toqué tu {comida}
+Último aviso: devuelvan mi {comida}
+Mi {cuerpo} y yo no nos hablamos
+Taxi, siga a ese {insulto}
+El secreto está en mi {cuerpo}
+¡{insulto}! Eso no era {comida}
+Pizza de {comida}, sin {animal}
+Fantasma {color} asusta a un {insulto}
+Cásate conmigo, {insulto}
+Le puso nombre a su {cuerpo}
+Mi tía habla con su {cuerpo}
+
+# Con infinitivos y plurales.
+Prohibido {inf} después de las diez
+Hay que {inf} antes de {inf}
+El doctor me ha prohibido {inf}
+Dos {plural} por el precio de uno
+Llegué tarde por culpa de unos {plural}
+Se busca {animal} que sepa {inf}
+Nací para {inf}, pero llueve
+Mi sueño es {inf} en pijama
+Primero {inf}, luego existo
+Curso de {inf} para {plural}
+Coleccionista de {plural} busca pareja
+No puedo {inf}, tengo {plural}
+Perdone, ¿aquí se puede {inf}?
+Mi abuela se niega a {inf}
+Quien sabe {inf}, sabe {inf}
+Ayer soñé con {plural}
+Se alquilan {plural} por horas
+Cuidado: {plural} sueltos
+El rey quiere {inf} a solas
+Más {plural} y menos {plural}
+Sin {plural} no hay paraíso
+Se me olvidó {inf} a la suegra
+Vengo a {inf}. ¿Dónde firmo?
+Un café y dos {plural}, por favor
+Guía para {inf} sin que se note
+Es ilegal {inf} con {plural}
+Cien {plural} y ningún amigo
+¡{insulto}! ¡Deja de {inf}!
+Quiero {inf}, pero me da pereza
+Nadie me enseñó a {inf}
+Mi jefe colecciona {plural}
+Fiesta en casa. Abstenerse {plural}
+No es lo mismo {inf} que {inf}
+Te cambio {plural} por {comida}
+Enseño a {inf} a domicilio
+Por {inf} me echaron del colegio
+Se ruega no {inf} en el ascensor
+Al fondo, los {plural}
+Si {inf} es delito, que me encierren
+He visto {plural} más listos que tú
+Me voy a {inf} y ahora vuelvo
+Una vida sin {plural} no es vida
+Tres {plural} entran en un bar
+Yo solo quería {inf}
+Último deseo: {inf} una vez más
+En mi pueblo dan {plural} gratis
+Necesito {inf} antes del lunes
+Vendo {plural} casi nuevos
+¿Quién ha dejado {plural} en la cama?
+{inf} es de sabios
+{inf} adelgaza
+
+# Con lo demás.
+Mi abuela no sabe {inf}, pero lo hace {ger}
+Se vende burro {masc}, poco uso
+Perdí las llaves {ger} en el baño
+La sopa está {fem} otra vez
+Hoy ya he {masc} dos veces
+El rey ha muerto {ger}
+Me han {masc} en la cola del pan
+Aquí yace un {insulto}. Murió {ger}
+La luna está {fem} otra vez
+Mi vecino se pasa el día {ger}
+Así no se hace: se hace {ger}
+Me caí {ger} por la escalera
+¿Quién ha {masc} en mi cama?
+Mi suegra llegó {ger} y se fue {ger}
+Nunca he {masc} sin calcetines
+Vuelva usted mañana, pero {ger}
+Esta carta viene {fem}
+Me gusta la gente {fem}
+Conocí a mi pareja {ger}
+El gato ha {masc} en la alfombra
+Ha sido una semana muy {fem}
+Se hizo rico {ger} {plural}
+Adelgace {ger} en diez días
+Vecina {fem} busca paz
+Perdón por haber {masc} en su boda
+Me pagan por seguir {ger}
+Estaba {ger} y me dio hambre
+Juro que no he {masc} nada
+Tengo la cabeza {fem}
+Murió {ger}, como quería
+La abuela ha {masc} a un {animal}
+Se alquila casa {fem}

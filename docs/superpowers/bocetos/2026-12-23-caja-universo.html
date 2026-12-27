@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto: el universo en una caja de cerillas</title>
+<style>
+  /* Una etiqueta de cerillas impresa a tres tintas sobre papel. La tinta azul oscura hace de negro. */
+  :root {
+    --yellow: #f7c52b; --red: #dc3425; --blue: #2b58a6; --ink: #182246;
+    --paper: #fffdf5; --board: #cdc7ba; --board-dark: #a39c8d; --steel: #dfe4e8; --striker: #6a2a24;
+    --print: "Franklin Gothic Medium", "Arial Narrow", Arial, sans-serif;
+    --chalk: "Ink Free", "Segoe Print", cursive;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font: 15px/1.35 var(--print); color: var(--ink); background: #86988c; user-select: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px var(--ink); }
+  svg { display: block; overflow: visible; }
+
+  /* Un escritorio de mentira: solo para ver que la caja no lleva ventana. */
+  #doc { position: absolute; left: 40px; top: 36px; width: 660px; bottom: 40px; padding: 34px 44px; background: #f5f7f6; font: 15px/1.6 "Segoe UI", sans-serif; color: #3c4643; }
+  #doc h1 { font-size: 20px; margin-bottom: 8px; }
+  #doc p { max-width: 60ch; margin-bottom: 12px; }
+  #doc button { padding: 5px 12px; margin-right: 8px; background: #dfe6e2; border-radius: 3px; }
+  #doc button:hover { background: #cdd8d2; }
+  #doc i { display: block; height: 8px; margin: 14px 0; background: #d5dcd8; }
+  #bar { position: absolute; inset: auto 0 0; height: 40px; background: #dde5e0; }
+
+  #stage { position: absolute; right: 14px; bottom: 50px; width: 830px; height: 452px; touch-action: none; transform-origin: 100% 100%; }
+  #stage > * { position: absolute; }
+  #stage.ease { transition: scale .32s cubic-bezier(.3,.9,.3,1), bottom .32s cubic-bezier(.3,.9,.3,1); }
+  #stage.mini { scale: .44; bottom: 2px; }
+
+  /* El cajón sale por la boca de la funda y se recorta en ella. */
+  #mouth { left: 0; top: 31px; width: 594px; height: 296px; overflow: hidden; pointer-events: none; }
+  #drawer { position: absolute; right: 0; top: 0; height: 288px; border: 9px solid var(--board); border-right: 0; box-shadow: -4px 5px 0 #0003; pointer-events: auto; }
+  #drawer::before { content: ""; position: absolute; inset: -9px 0 -9px -9px; border: 2.5px solid var(--board-dark); border-right: 0; pointer-events: none; }
+  .ease #drawer { transition: transform .32s cubic-bezier(.3,.9,.3,1); }
+  #space { position: absolute; left: 0; top: 0; width: 560px; height: 270px; cursor: grab; }
+  #clip { position: absolute; inset: 0; overflow: hidden; }
+  #shade { position: absolute; right: 0; top: 0; width: 9px; height: 100%; background: #18224666; pointer-events: none; }
+  #pull { width: 30px; height: 84px; top: 132px; cursor: ew-resize; touch-action: none; }
+  .mini #pull { visibility: hidden; }
+
+  #sleeve { left: 590px; top: 22px; width: 232px; height: 318px; cursor: grab; touch-action: none; }
+  #sleeve text { font-family: var(--print); fill: var(--ink); }
+  #sleeve .num { font-size: 19px; text-anchor: end; font-variant-numeric: tabular-nums; }
+  #sleeve .name { font-size: 16px; }
+  #sleeve .bump { animation: bump .3s; }
+  @keyframes bump { 40% { fill: var(--red); } }
+
+  /* Cosas sobre la mesa. */
+  .thing { touch-action: none; cursor: grab; transition: opacity .3s; z-index: 3; }
+  .thing.home { transition: left .28s cubic-bezier(.3,1.3,.5,1), top .28s cubic-bezier(.3,1.3,.5,1), opacity .3s; }
+  .thing.away { opacity: 0; pointer-events: none; visibility: hidden; }
+  .thing.lift { z-index: 6; cursor: grabbing; }
+  .thing.arrive { animation: arrive .5s cubic-bezier(.3,1.3,.5,1); }
+  @keyframes arrive { from { translate: 0 90px; } }
+  .mini .thing, .mini .ticket { visibility: hidden; }
+  .cut { filter: drop-shadow(3px 4px 0 #0003); }
+
+  /* El hueco que deja en la mesa lo que está sobre la caja: así se sabe de quién es el precio. */
+  .gap { z-index: 1; pointer-events: none; visibility: hidden; opacity: .2; }
+  .gap path { fill: var(--ink); stroke: none; }
+  .gap.on { visibility: visible; }
+  .mini .gap { visibility: hidden; }
+  .mini .flame { display: none; }
+
+  .ticket { width: 74px; height: 25px; z-index: 4; }
+  .ticket path.bg { fill: var(--paper); stroke: var(--ink); stroke-width: 1.4; }
+  .ticket text { font: 15px var(--print); text-anchor: middle; fill: #5d6276; font-variant-numeric: tabular-nums; }
+  .ticket .glyph { fill: #6d7285; }
+  .ticket.can path.bg { fill: var(--yellow); }
+  .ticket.can text, .ticket.can .glyph { fill: var(--ink); }
+  .ticket.can:hover path.bg { fill: #ffdc62; }
+  .ticket.away { visibility: hidden; }
+  .ticket.bought { animation: tear .25s; }
+  @keyframes tear { 50% { translate: 0 6px; rotate: -7deg; } }
+
+  #lens { position: absolute; left: 7px; top: 7px; width: 82px; height: 82px; border-radius: 50%; }
+  #over { left: -60px; top: -100px; width: 950px; height: 590px; pointer-events: none; z-index: 5; }
+  #flag, #note { left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 8; background: var(--paper); color: var(--ink); }
+  #flag { padding: 1px 8px 2px; border: 1.5px solid var(--ink); white-space: nowrap; font-size: 15px; }
+  #flag.hot { background: var(--yellow); }
+  #flag.on, #note.on { opacity: 1; }
+  #note { width: 256px; padding: 4px 10px 6px; border-left: 6px solid var(--red); font-size: 14.5px; line-height: 1.25; }
+  #note b { font-weight: 400; color: #b3261a; }
+  .mini #flag, .mini #note, .mini #over { visibility: hidden; }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<section id="doc">
+  <h1>Boceto: la caja de cerillas</h1>
+  <p>Este documento hace de escritorio. La caja va suelta encima, sin ventana. Aquí todo va mucho más rápido que en el juego.</p>
+  <p><button id="gift" type="button">Dame material</button><button id="again" type="button">Empezar otra vez</button></p>
+  <i style="width:94%"></i><i style="width:88%"></i><i style="width:97%"></i><i style="width:61%"></i><i style="width:0"></i><i style="width:92%"></i><i style="width:96%"></i><i style="width:84%"></i><i style="width:90%"></i><i style="width:38%"></i><i style="width:0"></i><i style="width:95%"></i><i style="width:89%"></i><i style="width:93%"></i><i style="width:72%"></i>
+</section>
+<div id="bar"></div>
+
+<main id="stage">
+  <button id="pull" type="button" role="slider" aria-label="Abrir o cerrar el cajón" aria-valuemin="0" aria-valuemax="100">
+    <svg class="cut" width="30" height="84" viewBox="0 0 30 84"><path d="M30 4H12C4 4 2 10 2 18v48c0 8 2 14 10 14h18z" fill="var(--red)" /><path d="M10 26v32M17 26v32" stroke="var(--paper)" stroke-width="2.5" /></svg>
+  </button>
+  <div id="mouth"><div id="drawer"><div id="clip"><canvas id="space"></canvas></div><div id="shade"></div></div></div>
+  <div id="sleeve" role="button" tabindex="0" aria-label="Guardar la caja en la esquina"></div>
+  <canvas id="over"></canvas>
+  <div id="flag"></div>
+  <div id="note" role="status"></div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const stage = $("stage");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const INK = "#182246", RED = "#dc3425", YELLOW = "#f7c52b", PAPER = "#fffdf5", FLOOR = "#2b58a6";
+const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const fmt = (n) => (n < 10 && n % 1 ? n.toFixed(1).replace(".", ",") : n < 1e4 ? Math.floor(n).toLocaleString("es") : n < 1e6 ? `${(n / 1e3).toFixed(1).replace(".", ",")} K` : `${(n / 1e6).toFixed(1).replace(".", ",")} M`);
+
+/* ---------- Medidas: el mundo va en unidades, como en el juego ---------- */
+const S = 4.5, H = 60, MOUTH = 590, TOP = 40, CELL = 3, ROWS = 20, COLS = 42, MAX = 1500;
+const STAR = 60, NOVA = 180, HOLE = 420, LIFE = 130;
+const state = { mass: 0, energy: 0, el: 0, levels: { tiza: 0, iman: 0, lupa: 0, cajon: 0, canica: 0, chincheta: 0 }, born: 0, novas: 0, w: 74, mini: false, seen: new Set() };
+const widest = () => 74 + state.levels.cajon * 10;
+const NARROW = 17;
+
+/* ---------- El polvo ---------- */
+const X = new Float32Array(MAX), Y = new Float32Array(MAX), VX = new Float32Array(MAX), VY = new Float32Array(MAX), HOT = new Float32Array(MAX), LIST = [X, Y, VX, VY, HOT];
+let count = 0, stars = [], hole = null, planets = [];
+function grain(x, y, vx = 0, vy = 0, hot = 0) { if (count >= MAX) return; const i = count++; X[i] = x; Y[i] = y; VX[i] = vx; VY[i] = vy; HOT[i] = hot; }
+function drop(i) { count--; for (const l of LIST) l[i] = l[count]; }
+const col = (x) => clamp(Math.floor(x / CELL), 0, COLS - 1), row = (y) => clamp(Math.floor(y / CELL), 0, ROWS - 1);
+const cells = new Float32Array(ROWS * COLS), cold = new Uint16Array(ROWS * COLS), near = new Uint16Array(ROWS * COLS), px = new Float32Array(ROWS * COLS), py = new Float32Array(ROWS * COLS);
+const PULLS = []; for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const c = Math.hypot(dx, dy); if (!c || c > 4) continue; const f = 1 / ((c * CELL) ** 2 + 9) / c; PULLS.push([dx, dy, -f * dx, -f * dy]); }
+function blend(f, x, y) { const u = clamp(x / CELL - 0.5, 0, COLS - 1.001), v = clamp(y / CELL - 0.5, 0, ROWS - 1.001), c = u | 0, r = v | 0, s = u - c, t = v - r, k = r * COLS + c; return (f[k] * (1 - s) + f[k + 1] * s) * (1 - t) + (f[k + COLS] * (1 - s) + f[k + COLS + 1] * s) * t; }
+
+const reach = (m) => 2.3 * Math.cbrt(m / STAR);
+const glow = (s) => (s.under ? 1.6 + 0.3 * state.levels.lupa : 1);
+const energyRate = () => stars.reduce((n, s) => n + (s.mass / STAR) ** 2 * glow(s), 0);
+let massRate = 0, owed = 0;
+const finger = { on: false, x: 0, y: 0, vx: 0, vy: 0, inside: false };
+const magnet = { on: false, x: 0, y: 0 }, lens = { on: false, x: 0, y: 0 };
+let jolt = { x: 0, y: 0 };
+
+function measure() {
+  cells.fill(0); cold.fill(0);
+  for (let i = 0; i < count; i++) { const k = row(Y[i]) * COLS + col(X[i]); cells[k]++; if (!HOT[i]) cold[k]++; }
+  let worth = 0; for (const n of cells) worth += n >= 9 ? n * 6 : n; massRate = worth * 0.006;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { let n = 0; for (let b = Math.max(0, r - 1); b <= Math.min(ROWS - 1, r + 1); b++) for (let a = Math.max(0, c - 1); a <= Math.min(COLS - 1, c + 1); a++) n += cold[b * COLS + a]; near[r * COLS + c] = n; }
+}
+// Para dibujar: la misma cuenta, difuminada, para que la nube salga redonda y no a cuadros.
+const fog = new Float32Array(ROWS * COLS), half = new Float32Array(ROWS * COLS);
+function blur() {
+  fog.set(cells); for (let pass = 0; pass < 2; pass++) {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = r * COLS + c; half[k] = (fog[c ? k - 1 : k] + 2 * fog[k] + fog[c < COLS - 1 ? k + 1 : k]) / 4; }
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const k = r * COLS + c; fog[k] = (half[r ? k - COLS : k] + 2 * half[k] + half[r < ROWS - 1 ? k + COLS : k]) / 4; }
+  }
+}
+function attract() {
+  px.fill(0); py.fill(0); const w = Float32Array.from(cells);
+  for (const s of stars) if (!s.pinned) w[row(s.y) * COLS + col(s.x)] += s.mass * 0.7;
+  if (hole) w[row(hole.y) * COLS + col(hole.x)] += 500;
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) { const m = w[r * COLS + c] * 0.42; if (!m) continue; for (const [dx, dy, fx, fy] of PULLS) { const a = c + dx, b = r + dy; if (a < 0 || b < 0 || a >= COLS || b >= ROWS) continue; px[b * COLS + a] += m * fx; py[b * COLS + a] += m * fy; } }
+}
+function step(dt) {
+  owed += (4.5 + 1.6 * state.levels.tiza) * (state.w / 74) * dt;
+  for (; owed >= 1; owed--) grain(rnd(state.w), rnd(H), rnd(-1, 1), rnd(-1, 1));
+  measure(); attract();
+  const keep = 1 - 0.3 * dt, W = state.w;
+  for (let i = count - 1; i >= 0; i--) {
+    let x = X[i], y = Y[i], vx = VX[i] + blend(px, x, y) * dt - jolt.x, vy = VY[i] + blend(py, x, y) * dt - jolt.y;
+    if (finger.on) { const dx = finger.x - x, dy = finger.y - y, d = Math.hypot(dx, dy) || 0.1; if (d < 17) { const near = 1 - d / 17, k = Math.min(1, dt * 9 * near); vx += (finger.vx + dx * 2.4 - vx) * k; vy += (finger.vy + dy * 2.4 - vy) * k; } }
+    if (magnet.on) { const dx = magnet.x - x, dy = magnet.y - y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) || 0.1, f = ((70 + 45 * state.levels.iman) / (d2 + 40)) * dt; vx += (dx / d) * f * 3; vy += (dy / d) * f * 3; if (d < 8) { vx *= 1 - dt * 2; vy *= 1 - dt * 2; } }
+    if (cells[row(y) * COLS + col(x)] >= 9) { vx += rnd(-3, 3) * dt; vy += rnd(-3, 3) * dt; }
+    vx *= keep; vy *= keep; x += vx * dt; y += vy * dt;
+    if (x < 0.4) { x = 0.4; vx *= -0.5; } if (y < 0.4) { y = 0.4; vy *= -0.5; } if (y > H - 0.4) { y = H - 0.4; vy *= -0.5; }
+    // El borde de la funda barre el polvo hacia dentro cuando cierras el cajón.
+    if (x > W - 0.4) { x = W - 0.4; vx = -Math.abs(vx) * 0.5 - 1; }
+    X[i] = x; Y[i] = y; VX[i] = vx; VY[i] = vy; HOT[i] = Math.max(0, HOT[i] - dt);
+    if (hole && Math.hypot(x - hole.x, y - hole.y) < 3.4) { drop(i); continue; }
+    for (const s of stars) if (!s.pinned && (x - s.x) ** 2 + (y - s.y) ** 2 < reach(s.mass) ** 2) { drop(i); s.mass++; s.fed = 1; break; }
+  }
+  jolt.x *= 0.5; jolt.y *= 0.5;
+  ignite(); live(dt);
+  state.mass += massRate * dt; state.energy += energyRate() * dt; state.el += planets.filter((p) => p.star).length * 0.06 * dt;
+}
+function light(cx, cy, r, least) {
+  const fuel = []; let sx = 0, sy = 0;
+  for (let i = count - 1; i >= 0; i--) if (!HOT[i] && Math.hypot(X[i] - cx, Y[i] - cy) < r) { fuel.push(i); sx += X[i]; sy += Y[i]; }
+  if (fuel.length < least) return null;
+  const s = { x: sx / fuel.length, y: sy / fuel.length, mass: fuel.length, spent: 0, seed: rnd(1000) | 0, age: 0, pinned: false, fed: 0 };
+  for (const i of fuel) drop(i); stars.push(s); state.born++; flashes.push({ s, t: 0 }); return s;
+}
+function ignite() {
+  for (let r = 1; r < ROWS - 1; r++) for (let c = 1; c < COLS - 1; c++) {
+    if (near[r * COLS + c] < STAR) continue; const cx = (c + 0.5) * CELL, cy = (r + 0.5) * CELL;
+    if (stars.some((s) => Math.hypot(s.x - cx, s.y - cy) < 8)) continue; if (light(cx, cy, 5.2, 50)) return;
+  }
+}
+function live(dt) {
+  for (const s of stars) {
+    s.age += dt; s.fed = Math.max(0, s.fed - dt * 3); s.under = lens.on && Math.hypot(s.x - lens.x, s.y - lens.y) < 10;
+    if (!s.pinned) s.spent += (dt / LIFE) * (s.mass / STAR) ** 1.25 * (s.under ? 2 : 1);
+    const r = reach(s.mass) + 1; s.x = clamp(s.x, Math.min(r, state.w / 2), Math.max(state.w - r, state.w / 2)); s.y = clamp(s.y, r, H - r);
+  }
+  // Al cerrar el cajón las estrellas se tocan y se hacen una.
+  for (const a of stars) for (const b of stars) if (a !== b && a.mass >= b.mass && !a.gone && !b.gone && !a.pinned && !b.pinned && Math.hypot(a.x - b.x, a.y - b.y) < (reach(a.mass) + reach(b.mass)) * 0.8) { b.gone = true; a.mass += b.mass; a.fed = 1; for (const p of planets) if (p.star === b) p.star = a; }
+  stars = stars.filter((s) => !s.gone); for (const s of stars.filter((s) => s.spent >= 1)) die(s);
+  if (hole && (hole.left -= dt) <= 0) { hole = null; for (const p of planets) p.held = false; }
+  for (const p of planets) { p.a += dt * p.v; if (p.star || p.held) continue; const free = stars.filter((s) => planets.filter((q) => q.star === s).length < 3); if (free.length) p.star = free.reduce((a, b) => (Math.hypot(b.x - p.x, b.y - p.y) < Math.hypot(a.x - p.x, a.y - p.y) ? b : a)); }
+}
+function die(s, forced) {
+  stars = stars.filter((o) => o !== s); const big = s.mass >= NOVA, sinks = s.mass >= HOLE && !hole && !forced;
+  for (const p of planets) if (p.star === s) Object.assign(p, { star: null, x: s.x, y: s.y, held: sinks });
+  if (sinks) { hole = { x: s.x, y: s.y, left: 14, seed: s.seed }; } else if (big) {
+    state.novas++; const n = Math.max(2, Math.round(s.mass / 60)); state.el += n; bursts.push({ x: toX(s.x), y: toY(s.y), r: 60 + s.mass / 4, t: 0, seed: s.seed });
+    for (let i = 0; i < Math.min(n, 9); i++) shards.push({ x: toX(s.x), y: toY(s.y), a: rnd(6.3), d: rnd(40, 90), t: -i * 0.06, c: i % 3 });
+    for (let i = 0; i < count; i++) { const dx = X[i] - s.x, dy = Y[i] - s.y, d = Math.hypot(dx, dy) || 0.1; if (d < 34) { const k = (1 - d / 34) * 26; VX[i] += (dx / d) * k; VY[i] += (dy / d) * k; } }
+  }
+  for (let i = 0; i < s.mass * 0.5; i++) { const a = rnd(6.283), v = big ? rnd(8, 26) : rnd(3, 11); grain(s.x, s.y, Math.cos(a) * v, Math.sin(a) * v, 3.5); }
+}
+const toX = (x) => MOUTH - state.w * S + x * S, toY = (y) => TOP + y * S;
+const inBox = (p) => p.x > MOUTH - state.w * S && p.x < MOUTH && p.y > TOP && p.y < TOP + H * S;
+const world = (p) => ({ x: (p.x - MOUTH + state.w * S) / S, y: (p.y - TOP) / S });
+
+/* ---------- Dibujo: tintas planas, trama de puntos y un poco de mal registro ---------- */
+const dpr = Math.max(1, devicePixelRatio);
+const canvas = $("space"), ctx = canvas.getContext("2d"); canvas.width = 560 * dpr; canvas.height = 270 * dpr;
+const over = $("over"), ox = over.getContext("2d"); over.width = 950 * dpr; over.height = 590 * dpr;
+const floor = document.createElement("canvas"); floor.width = 560 * dpr; floor.height = 270 * dpr;
+{ const f = floor.getContext("2d"); f.scale(dpr, dpr); f.fillStyle = FLOOR; f.fillRect(0, 0, 560, 270);
+  for (let i = 0; i < 900; i++) { f.strokeStyle = i % 3 ? "#234c94" : "#3868b8"; f.lineWidth = 0.8; const x = rnd(560), y = rnd(270), a = rnd(6.3), l = rnd(2, 7); f.beginPath(); f.moveTo(x, y); f.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); f.stroke(); }
+  f.strokeStyle = "#ffffff14"; f.lineCap = "round"; for (let i = 0; i < 7; i++) { f.lineWidth = rnd(8, 22); f.beginPath(); const x = rnd(560), y = rnd(270); f.moveTo(x, y); f.quadraticCurveTo(x + rnd(-60, 60), y + rnd(-30, 30), x + rnd(-120, 120), y + rnd(-50, 50)); f.stroke(); } }
+// Un azar que siempre da lo mismo para la misma semilla: los rayos tiemblan a saltos, como un dibujo a mano.
+const hash = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+const flashes = [], bursts = [], shards = [];
+const tone = (m) => (m < 100 ? "#ff8a3d" : m < NOVA ? "#ffcf3a" : "#fffbe0");
+const size = (s) => 9.5 * Math.cbrt(s.mass / STAR) * Math.min(1, s.age * 4 + 0.2);
+function rays(g, x, y, r, n, long, seed, turn = 0) {
+  g.beginPath(); for (let i = 0; i < n * 2; i++) { const a = turn + (i / (n * 2)) * Math.PI * 2, q = i % 2 ? r : r * (long + 0.28 * hash(seed + i) + (i % 4 ? 0.18 : 0)); g[i ? "lineTo" : "moveTo"](x + q * Math.cos(a), y + q * Math.sin(a)); } g.closePath();
+}
+function drawStar(g, s, x, y, beat) {
+  const old = s.spent > 0.72 && !s.pinned, k = old ? (s.spent - 0.72) / 0.28 : 0, big = s.mass >= NOVA; let r = size(s) * (1 + 0.3 * k * (big ? 1 : -0.6));
+  if (old && big) { x += Math.sin(beat * 9 + s.seed) * 1.8 * k; y += Math.cos(beat * 7) * 1.4 * k; }
+  const n = s.mass < 100 ? 9 : s.mass < NOVA ? 12 : 16, long = 1.45 + 0.25 * s.fed + (s.under ? 0.4 : 0), seed = s.seed + (s.pinned ? 0 : beat * 31), turn = s.seed;
+  g.fillStyle = RED; rays(g, x + 2, y + 2, r * 1.08, n, long, seed, turn); g.fill();
+  g.fillStyle = tone(s.mass); rays(g, x, y, r, n, long, seed, turn); g.fill();
+  g.fillStyle = big ? YELLOW : s.mass < 100 ? "#ffb44a" : "#ffe27a"; g.beginPath(); g.arc(x, y, r * 0.86, 0, 7); g.fill();
+  if (r > 12) face(g, x, y, r, s, k);
+  if (s.pinned) { g.fillStyle = "#18224655"; g.beginPath(); g.ellipse(x + 5, y - r * 0.5 + 6, 7, 5, 0.6, 0, 7); g.fill(); g.fillStyle = RED; g.beginPath(); g.arc(x, y - r * 0.6, 7.5, 0, 7); g.fill(); g.fillStyle = "#f0705f"; g.beginPath(); g.arc(x - 1.5, y - r * 0.6 - 1.5, 4, 0, 7); g.fill(); }
+}
+function face(g, x, y, r, s, k) {
+  g.strokeStyle = g.fillStyle = INK; g.lineWidth = Math.max(1.3, r * 0.09); g.lineCap = "round"; const e = r * 0.33, blink = !still && hash(s.seed + Math.floor(s.age / 0.18)) > 0.965;
+  for (const d of [-1, 1]) { g.beginPath(); if (blink || k > 0.45) { g.moveTo(x + d * e - r * 0.13, y - r * 0.08 + (k > 0.45 ? d * 0 : 0)); g.lineTo(x + d * e + r * 0.13, y - r * 0.08 + (k > 0.45 ? r * 0.02 : 0)); g.stroke(); } else { g.ellipse(x + d * e, y - r * 0.1, r * 0.075, r * 0.11, 0, 0, 7); g.fill(); } }
+  g.beginPath(); g.moveTo(x, y - r * 0.05); g.lineTo(x - r * 0.07, y + r * 0.16); g.lineTo(x + r * 0.05, y + r * 0.16); g.stroke();
+  g.beginPath(); if (k > 0) { g.arc(x, y + r * 0.43, r * 0.09, 0, 7); g.stroke(); g.fillStyle = "#e0523a99"; for (const d of [-1, 1]) { g.beginPath(); g.arc(x + d * r * 0.52, y + r * 0.24, r * (0.14 + 0.12 * k), 0, 7); g.fill(); } }
+  else { g.arc(x, y + r * 0.22, r * 0.27, 0.35, Math.PI - 0.35); g.stroke(); }
+}
+const GLASS = [["#e8f1ee", "#3fa27c"], ["#fbe3b2", "#d9502f"], ["#dfe9fb", "#5a3f9e"], ["#fbf3dc", "#d99a1c"], ["#e5f4f7", "#2184a3"]];
+function marble(g, x, y, r, i) {
+  const [light, swirl] = GLASS[i % GLASS.length]; g.fillStyle = light; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.save(); g.clip(); g.strokeStyle = swirl; g.lineWidth = r * 0.62; g.beginPath(); g.moveTo(x - r, y + r * 0.5); g.bezierCurveTo(x - r * 0.2, y - r * 0.9, x + r * 0.2, y + r * 0.9, x + r, y - r * 0.5); g.stroke(); g.restore(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x - r * 0.35, y - r * 0.4, r * 0.2, 0, 7); g.fill();
+}
+function draw(now) {
+  const W = state.w * S, beat = still ? 0 : Math.floor(now / 170); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, 560, 270); ctx.drawImage(floor, 0, 0, 560, 270);
+  hint(ctx, W); blur();
+  // Trama: cuanto más polvo junto, más gordo el punto. Amarilla cuando está a punto de prender.
+  for (const [from, to, color] of [[0.16, 0.7, "#79abe6"], [0.7, 9, "#ffd34d"]]) { ctx.fillStyle = color; ctx.beginPath(); for (let j = 0, y = 3; y < 270; y += 6, j++) for (let x = j % 2 ? 6 : 3; x < W; x += 6) { const d = blend(fog, x / S, y / S) / 6.5; if (d < from || d >= to) continue; const r = Math.min(2.7, 0.5 + d * 2.6); ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 7); } ctx.fill(); }
+  ctx.fillStyle = "#f4f3ea"; for (let i = 0; i < count; i++) { if (HOT[i]) continue; const z = 1.3 + (i % 5) * 0.28; ctx.fillRect(X[i] * S - z / 2, Y[i] * S - z / 2, z, z); }
+  ctx.fillStyle = "#ffb347"; for (let i = 0; i < count; i++) if (HOT[i]) ctx.fillRect(X[i] * S - 1, Y[i] * S - 1, 2, 2);
+  ctx.strokeStyle = "#ffffff80"; ctx.lineWidth = 1; ctx.setLineDash([2, 4]); const rings = new Map();
+  for (const p of planets) if (p.star) { const n = rings.get(p.star) ?? 0; rings.set(p.star, n + 1); p.r = size(p.star) * 1.75 + 9 + n * 11; ctx.beginPath(); ctx.arc(p.star.x * S, p.star.y * S, p.r, 0, 7); ctx.stroke(); } ctx.setLineDash([]);
+  for (const s of stars) drawStar(ctx, s, s.x * S, s.y * S, beat);
+  for (const p of planets) { if (p.held) continue; if (p.star) { p.x = p.star.x + (p.r / S) * Math.cos(p.a); p.y = p.star.y + (p.r / S) * Math.sin(p.a); } ctx.fillStyle = "#18224666"; ctx.beginPath(); ctx.arc(p.x * S + 2, p.y * S + 2.5, 6, 0, 7); ctx.fill(); marble(ctx, p.x * S, p.y * S, 6, p.i); }
+  if (hole) burn(now);
+  if (finger.on) { ctx.strokeStyle = "#ffffff70"; ctx.lineWidth = 1.4; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(finger.x * S, finger.y * S, 15, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+}
+// El agujero negro es una quemadura: por él se ve tu escritorio.
+function burn(now) {
+  const grow = Math.min(1, (14 - hole.left) * 3, hole.left * 2), x = hole.x * S, y = hole.y * S, edge = (r, seed) => { ctx.beginPath(); for (let i = 0; i < 26; i++) { const a = (i / 26) * 6.2832, q = r * grow * (0.86 + 0.28 * hash(seed + i)); ctx[i ? "lineTo" : "moveTo"](x + q * Math.cos(a), y + q * Math.sin(a)); } ctx.closePath(); };
+  ctx.fillStyle = "#1a2c57"; edge(31, hole.seed); ctx.fill(); ctx.fillStyle = "#4a2413"; edge(25, hole.seed + 9); ctx.fill(); ctx.fillStyle = "#ff7a2d"; edge(20.5, hole.seed + (still ? 0 : Math.floor(now / 120))); ctx.fill();
+  ctx.globalCompositeOperation = "destination-out"; edge(18, hole.seed + 9); ctx.fill(); ctx.globalCompositeOperation = "source-over";
+}
+// Las pistas están escritas con tiza en el fondo, y se van cuando ya no hacen falta.
+let chalk = 1;
+function hint(g, W) {
+  const text = !state.born ? ["Aprieta y junta el polvo"] : !state.novas ? ["Llévale más polvo:", `con ${NOVA} estalla`] : null; chalk = clamp(chalk + (text ? 0.02 : -0.02), 0, 1); if (!text) return;
+  if (W < 270) return; g.fillStyle = `rgb(244 243 234 / ${0.6 * chalk})`; g.font = '27px "Ink Free", "Segoe Print", cursive'; g.textAlign = "center"; text.forEach((t, i) => g.fillText(t, W / 2, 226 + (i - text.length + 1) * 30, W - 20));
+}
+const goal = () => ({ x: MOUTH + 190, y: 283 });
+function drawOver(dt, beat) {
+  ox.setTransform(dpr, 0, 0, dpr, 60 * dpr, 100 * dpr); ox.clearRect(-60, -100, 950, 590);
+  for (const f of flashes) { f.t += dt; const r = 34 * Math.min(1, f.t * 7); ox.globalAlpha = f.t < 0.2 ? 1 : 0; ox.fillStyle = PAPER; rays(ox, toX(f.s.x), toY(f.s.y), r * 0.5, 10, 2, f.s.seed); ox.fill(); } ox.globalAlpha = 1;
+  for (const b of bursts) { b.t += dt; const k = Math.min(1, b.t * 5.5), out = clamp((b.t - 0.3) * 3, 0, 1); [[RED, 1, 0], [YELLOW, 0.8, 7], [PAPER, 0.5, 13]].forEach(([c, q, d]) => { ox.fillStyle = c; ox.beginPath(); for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.283 + d, w = 0.1 * (1 - out), l = b.r * q * k * (0.7 + 0.5 * hash(b.seed + i + d + beat)), s = l * out; ox.moveTo(b.x + s * Math.cos(a), b.y + s * Math.sin(a)); ox.lineTo(b.x + l * Math.cos(a - w), b.y + l * Math.sin(a - w)); ox.lineTo(b.x + l * Math.cos(a + w), b.y + l * Math.sin(a + w)); ox.closePath(); } ox.fill(); }); }
+  for (const s of shards) { s.t += dt; if (s.t < 0) continue; const k = Math.min(1, s.t / 0.9), e = k * k * (3 - 2 * k), g = goal(), x = s.x + Math.cos(s.a) * s.d * Math.sin(k * 3.14) + (g.x - s.x) * e, y = s.y + Math.sin(s.a) * s.d * Math.sin(k * 3.14) + (g.y - s.y) * e; ox.save(); ox.translate(x, y); ox.rotate(s.a + s.t * 5); ox.fillStyle = [RED, "#3fa27c", INK][s.c]; ox.beginPath(); ox.moveTo(0, -7); ox.lineTo(6, 5); ox.lineTo(-6, 4); ox.fill(); ox.restore(); if (k === 1) { s.done = true; bump("el"); } }
+  for (const l of [[flashes, (f) => f.t > 0.25], [bursts, (b) => b.t > 0.65], [shards, (s) => s.done]]) for (let i = l[0].length - 1; i >= 0; i--) if (l[1](l[0][i])) l[0].splice(i, 1);
+  for (const s of stars) if (!state.mini && ring && s === ring.star) { ox.strokeStyle = ring.ok ? PAPER : "#ffffff70"; ox.lineWidth = 2; ox.setLineDash([5, 4]); ox.beginPath(); ox.arc(toX(s.x), toY(s.y), size(s) * 1.75 + 6, 0, 7); ox.stroke(); ox.setLineDash([]); }
+}
+
+/* ---------- La etiqueta ---------- */
+const LETTERS = { U: "M4 0V29a6 7.500 0 0 0 12 0V0", N: "M4 40V2L16 38V0", I: "M10 0V40", V: "M3 0L10 37L17 0", E: "M18 4H4V36H18M4 20H15", R: "M4 40V4H10a6 8 0 0 1 0 16.500H4M10 20L17 40", S: "M16.500 11C16.500 1.500 4 1.500 4 11C4 20 16.500 19 16.500 29C16.500 38.500 3.500 38.500 3.500 29", O: "M10 4C18 4 18 36 10 36C2 36 2 4 10 4Z" };
+const GLYPH = { mass: `<circle cx="-3.500" cy="2.500" r="2"/><circle cx="3" cy="3" r="2.400"/><circle cx="0" cy="-3" r="2.400"/>`, energy: `<path d="M0-7C5-2 6 1 4 4.500C2 7-2 7-4 4.500C-6 1-1-1 0-7Z"/>`, el: `<path d="M0-6L6 4L-5 6Z"/>` };
+{
+  const word = [..."UNIVERSO"].map((l, i) => { const t = (i - 3.5) / 3.5, w = i > 2 ? -11 : i === 2 ? -5.500 : 0; return `<path d="${LETTERS[l]}" transform="translate(${19 + i * 25.500 + w + 3} ${30 + 9 * t * t}) rotate(${t * 6} 10 20)"/>`; }).join("");
+  const ray = (r, long, seed, n = 18) => { let d = ""; for (let i = 0; i < n * 2; i++) { const a = (i / (n * 2)) * 6.2832, q = i % 2 ? r : r * (long + 0.2 * hash(seed + i) + (i % 4 ? 0.2 : 0)); d += `${i ? "L" : "M"}${(116 + q * Math.cos(a)).toFixed(1)} ${(127 + q * Math.sin(a)).toFixed(1)}`; } return d + "Z"; };
+  const stick = (r) => `<g transform="rotate(${r} 116 127)"><path d="M113 74h6v112h-6z" fill="${PAPER}" stroke="${INK}" stroke-width="1.300"/><path d="M111 82c0-14 3-18 5-18s5 4 5 18z" fill="${RED}"/></g>`;
+  const line = (id, name, y) => `<g transform="translate(43 ${y - 5.500})" fill="${RED}">${GLYPH[id]}</g><text class="name" x="57" y="${y}">${name}</text><text class="num" id="n-${id}" x="197" y="${y + 1}">0</text>`;
+  $("sleeve").innerHTML = `<svg class="cut" width="232" height="318" viewBox="0 0 232 318">
+    <path d="M0 296h232v20H0z" fill="var(--striker)"/><g fill="#8d463c">${Array.from({ length: 58 }, (_, i) => `<circle cx="${4 + (i % 29) * 8 + (i > 28 ? 4 : 0)}" cy="${i > 28 ? 310.5 : 302.500}" r="1.700"/>`).join("")}</g>
+    <path d="M0 0h232v297H0z" fill="${YELLOW}"/><path d="M8 8h216v281H8z" fill="none" stroke="${RED}" stroke-width="4"/><path d="M14.500 14.500h203v268h-203z" fill="none" stroke="${INK}" stroke-width="1.300"/>
+    <g fill="none" stroke="${RED}" stroke-width="7.500" stroke-linejoin="round" transform="translate(2.500 2.500)">${word}</g><g fill="none" stroke="${INK}" stroke-width="7.500" stroke-linejoin="round">${word}</g>
+    ${stick(52)}${stick(-52)}<path d="${ray(28, 1.35, 5)}" fill="${RED}" transform="translate(2.500 2.500)"/><path d="${ray(27, 1.35, 5)}" fill="#ffe27a"/><circle cx="116" cy="127" r="25" fill="${PAPER}"/><canvas></canvas><g id="sun"></g>
+    <text x="24" y="133" style="font-size:17px">No</text><text x="208" y="133" text-anchor="end" style="font-size:17px">agitar</text>
+    <path d="M30 188h172v78H30z" fill="${PAPER}" stroke="${INK}" stroke-width="1.300"/><path d="M30 214h172M30 240h172" stroke="${INK}" stroke-width=".8"/>
+    ${line("mass", "Masa", 207)}${line("energy", "Energía", 233)}${line("el", "Elementos", 259)}
+    <text id="census" x="116" y="278.500" text-anchor="middle" style="font-size:12.500px"></text></svg>`;
+  $("sun").innerHTML = `<g fill="none" stroke="${INK}" stroke-width="2.200" stroke-linecap="round"><path d="M104 122q3-4 7 0M121 122q3-4 7 0M116 124l-2.500 8h4M107 137q9 8 18 0"/></g><g fill="#e8715c" opacity=".6"><circle cx="102" cy="133" r="4"/><circle cx="130" cy="133" r="4"/></g>`;
+}
+function bump(id) { const el = $(`n-${id}`); el.classList.remove("bump"); void el.getBBox(); el.classList.add("bump"); }
+
+/* ---------- Cosas de la mesa ---------- */
+const ART = {
+  tiza: `<svg class="cut" width="92" height="30" viewBox="0 0 92 30"><path d="M4 7l80-3c5 0 7 19 1 21L6 27C0 26 0 8 4 7z" fill="#fbfaf3"/><path d="M34 6l30-1.200c4 1 4 20 0 21L35 27c3-3 3-18-1-21z" fill="${RED}"/><path d="M6 21l78-2.500" stroke="#d9d6c9" stroke-width="3"/><path d="M36 21.500l29-1" stroke="#b3261a" stroke-width="3"/></svg>`,
+  iman: `<svg class="cut" width="66" height="72" viewBox="0 0 66 72"><path d="M5 2h18v35a10 10 0 0 0 20 0V2h18v35a28 28 0 0 1-56 0z" fill="${RED}"/><path d="M5 2h18v16H5zM43 2h18v16H43z" fill="var(--steel)"/><path d="M11 20v17a22 22 0 0 0 9 17" fill="none" stroke="#f0705f" stroke-width="3.500" stroke-linecap="round"/></svg>`,
+  lupa: `<svg class="cut" width="146" height="98" viewBox="0 0 146 98"><path d="M88 58l52 12c5 2 3 15-3 14L85 70z" fill="${INK}"/><path d="M84 56l10 3-4 13-10-5z" fill="#c79a45"/><path fill-rule="evenodd" d="M48 1a47 47 0 1 0 .1 0zM48 8a40 40 0 1 1-.1 0z" fill="#c79a45"/></svg><canvas id="lens" width="164" height="164"></canvas><svg style="position:absolute;left:0;top:0;pointer-events:none" width="96" height="96" viewBox="0 0 96 96"><path d="M20 34a32 32 0 0 1 17-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/></svg>`,
+  cerilla: `<svg width="14" height="92" viewBox="0 0 14 92"><path class="stick" d="M4.500 12h5v78h-5z" fill="#efdfae"/><path class="side" d="M8 12h1.500v78H8z" fill="#cdb87a"/><path class="head" d="M7 1c4 0 5 5 5 9s-2 7-5 7-5-3-5-7 1-9 5-9z" fill="${RED}"/><path class="flame" d="M7-24c9 11 12 18 9 27-3 8-15 8-18 0C-5-6 4-10 7-24z" fill="${YELLOW}" stroke="${RED}" stroke-width="2.500" visibility="hidden"/></svg>`,
+  chincheta: `<svg class="cut" width="30" height="34" viewBox="0 0 30 34"><path d="M14 20l2.500 12" stroke="#5c6470" stroke-width="2.500" stroke-linecap="round"/><path d="M4 16c0-5 22-7 23-2 0 7-22 9-23 2z" fill="#b3261a"/><path d="M8 5c3-4 13-4 15 0l-1 9c-3 3-10 3-13 1z" fill="${RED}"/><path d="M11 6l1 7" stroke="#f0705f" stroke-width="2.500" stroke-linecap="round"/></svg>`,
+};
+const SHOP = {
+  tiza: { cur: "mass", base: 12, grow: 1.42, x: 604, y: 366, tx: 613, ty: 412, name: "Tiza", does: "Suelta más polvo, ahora y siempre." },
+  iman: { cur: "energy", base: 15, grow: 1.7, x: 508, y: 350, tx: 504, ty: 425, name: "Imán", does: "Déjalo sobre la caja: el polvo va hacia él. Fuera de la caja, descansa." },
+  lupa: { cur: "energy", base: 70, grow: 1.7, x: 338, y: 346, tx: 400, ty: 425, name: "Lupa", does: "Bajo ella, las estrellas dan más energía y se gastan el doble de rápido." },
+  cajon: { cur: "energy", base: 160, grow: 1.9, max: 5, tx: 0, ty: 0, name: "Cajón", does: "Sale un poco más. En más espacio cae más polvo, pero cuesta juntarlo." },
+  canica: { cur: "el", base: 3, grow: 1.28, max: 24, x: 246, y: 360, tx: 241, ty: 412, name: "Canica", does: "Suéltala en una estrella. Dará vueltas y elementos. Caben tres por estrella." },
+  chincheta: { cur: "el", base: 9, grow: 2.2, max: 3, x: 164, y: 366, tx: 143, ty: 412, name: "Chincheta", does: `Clava una estrella de ${NOVA} o más y no se gastará. Al quitarla, estalla.` },
+};
+const MATCH = { name: "Cerilla", does: "Ráspala en la funda y prende con ella una nube o una estrella grande." };
+const price = (id) => (SHOP[id].max <= state.levels[id] ? null : Math.ceil(SHOP[id].base * SHOP[id].grow ** state.levels[id]));
+const can = (id) => price(id) !== null && state[SHOP[id].cur] >= price(id);
+const things = {}, tickets = {};
+function pay(id) { if (!can(id)) { if (price(id) !== null) nudge(id); return false; } state[SHOP[id].cur] -= price(id); state.levels[id]++; bump(SHOP[id].cur); const t = tickets[id]; t.classList.remove("bought"); void t.offsetWidth; t.classList.add("bought"); refresh(); return true; }
+function nudge(id) { bump(SHOP[id].cur); tickets[id].animate?.([{ translate: "0" }, { translate: "-4px" }, { translate: "4px" }, { translate: "0" }], 180); }
+
+for (const id of ["tiza", "iman", "lupa"]) { const el = document.createElement("div"); el.className = "thing away"; el.innerHTML = ART[id]; place(el, SHOP[id].x, SHOP[id].y); el.dataset.id = id; stage.append(el); things[id] = el; }
+{ // Un montoncito de canicas y otro de chinchetas: se agarra una.
+  const el = document.createElement("div"); el.className = "thing away"; el.dataset.id = "canica"; el.innerHTML = `<canvas width="${64 * dpr}" height="${44 * dpr}" style="width:64px;height:44px;display:block"></canvas>`; place(el, SHOP.canica.x, SHOP.canica.y); stage.append(el); things.canica = el;
+  const pins = document.createElement("div"); pins.className = "thing away"; pins.dataset.id = "chincheta"; pins.innerHTML = ART.chincheta; place(pins, SHOP.chincheta.x, SHOP.chincheta.y); stage.append(pins); things.chincheta = pins;
+}
+function heap() { const g = things.canica.firstChild.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, 64, 44); [[16, 30, 2], [44, 31, 1], [30, 15, 0]].forEach(([x, y, i]) => { g.fillStyle = "#0003"; g.beginPath(); g.arc(x + 3, y + 3, 12, 0, 7); g.fill(); marble(g, x, y, 12, state.levels.canica + i); }); }
+for (const [id, s] of Object.entries(SHOP)) {
+  const el = document.createElement("button"); el.type = "button"; el.className = "ticket away"; place(el, s.tx, s.ty); el.dataset.id = id;
+  el.innerHTML = `<svg width="74" height="25" viewBox="0 0 74 25"><path class="bg" d="M1 1h72v7a4.500 4.500 0 0 0 0 9v7H1v-7a4.500 4.500 0 0 0 0-9z"/><g class="glyph" transform="translate(17 13)">${GLYPH[s.cur]}</g><text x="43" y="18"></text></svg>`;
+  el.addEventListener("click", () => buy(id)); stage.append(el); tickets[id] = el;
+}
+const matches = [0, 1, 2, 3].map((i) => { const el = document.createElement("div"); el.className = "thing cut"; el.innerHTML = ART.cerilla; el.dataset.id = "cerilla"; el.style.rotate = `${[-5, 3, -2, 6][i]}deg`; el.style.transformOrigin = "7px 10px"; const m = { el, x: 736 + i * 18, y: 354, lit: 0, used: 0, rub: 0 }; place(el, m.x, m.y); stage.append(el); return m; });
+const gaps = {};
+for (const [id, d, w, h] of [["iman", "M5 2h18v35a10 10 0 0 0 20 0V2h18v35a28 28 0 0 1-56 0z", 66, 72], ["lupa", "M48 1a47 47 0 0 1 40 72L96 60L140 70c5 2 3 15-3 14L85 78A47 47 0 1 1 48 1z", 146, 98]]) { const el = document.createElement("div"); el.className = "gap"; el.innerHTML = `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><path d="${d}"/></svg>`; place(el, SHOP[id].x, SHOP[id].y); stage.append(el); gaps[id] = el; }
+function place(el, x, y) { el.style.left = `${x}px`; el.style.top = `${y}px`; }
+
+function buy(id) {
+  if (id === "canica" || id === "chincheta") { nudge(id); note(id); return; }
+  if (!pay(id)) return;
+  if (id === "tiza") scrape(); if (id === "cajon") glide(widest()); if (id === "iman" && state.levels.iman === 1) settle("iman", MOUTH - state.w * S * 0.62 - 33, TOP + 150);
+}
+function scrape() {
+  const el = things.tiza, x0 = MOUTH - state.w * S * 0.5 - 46 - SHOP.tiza.x, y0 = TOP + 60 - SHOP.tiza.y; let n = 0; el.classList.add("lift");
+  el.animate(still ? [] : [{ translate: "0 0" }, { translate: `${x0 - 60}px ${y0}px`, rotate: "-24deg", offset: 0.25 }, { translate: `${x0 + 70}px ${y0 + 34}px`, rotate: "-24deg", offset: 0.45 }, { translate: `${x0 - 50}px ${y0 + 74}px`, rotate: "-24deg", offset: 0.7 }, { translate: "0 0" }], { duration: 1000, easing: "ease-in-out" }).onfinish = () => el.classList.remove("lift");
+  const t = setInterval(() => { const r = el.getBoundingClientRect(), p = at({ clientX: r.left + 20, clientY: r.top + r.height * 0.7 }); if (n > 3) for (let i = 0; i < 5; i++) if (inBox(p)) { const w = world(p); grain(clamp(w.x + rnd(-3, 3), 1, state.w - 1), clamp(w.y + rnd(-3, 3), 1, H - 1), rnd(-3, 3), rnd(-3, 3)); } if (++n > 22) clearInterval(t); }, 35);
+}
+// El imán y la lupa se quedan donde los dejas; fuera de la caja vuelven a la mesa.
+const poles = { iman: [33, 4], lupa: [48, 48] };
+function settle(id, x, y) {
+  const el = things[id], [px, py] = poles[id], p = { x: x + px, y: y + py }, on = state.levels[id] > 0 && p.x > MOUTH - state.w * S - 8 && p.x < MOUTH + 8 && p.y > TOP - 8 && p.y < TOP + H * S + 20, it = id === "iman" ? magnet : lens;
+  el.classList.toggle("home", !on || !el.classList.contains("lift")); if (on) place(el, x, y); else place(el, SHOP[id].x, SHOP[id].y); it.on = on; it.sx = p.x; it.sy = p.y; gaps[id].classList.toggle("on", on);
+}
+function follow() { for (const it of [magnet, lens]) if (it.on) { const w = world({ x: it.sx, y: it.sy }); it.x = w.x; it.y = clamp(w.y, 1, H - 1); } }
+const lensCtx = $("lens").getContext("2d");
+function drawLens() {
+  lensCtx.setTransform(1, 0, 0, 1, 0, 0); lensCtx.clearRect(0, 0, 164, 164); const el = things.lupa, x = parseFloat(el.style.left) + 48, y = parseFloat(el.style.top) + 48; lensCtx.fillStyle = "#e9f4f755"; lensCtx.fillRect(0, 0, 164, 164);
+  const left = MOUTH - state.w * S, r = 27, sx = Math.max(left, x - r), sy = Math.max(TOP, y - r), ex = Math.min(MOUTH, x + r), ey = Math.min(TOP + H * S, y + r); if (ex <= sx || ey <= sy) return; const k = 164 / (2 * r);
+  lensCtx.drawImage(canvas, (sx - left) * dpr, (sy - TOP) * dpr, (ex - sx) * dpr, (ey - sy) * dpr, (sx - x + r) * k, (sy - y + r) * k, (ex - sx) * k, (ey - sy) * k);
+}
+
+/* ---------- Manos ---------- */
+const at = (e) => { const b = stage.getBoundingClientRect(), k = b.width / 830; return { x: (e.clientX - b.left) / k, y: (e.clientY - b.top) / k }; };
+const starAt = (p, more = 8) => { if (!inBox(p)) return null; let best = null, d = 1e9; for (const s of stars) { const q = Math.hypot(toX(s.x) - p.x, toY(s.y) - p.y); if (q < size(s) * 1.4 + more && q < d) { d = q; best = s; } } return best; };
+let hand = null, ring = null, pointer = { x: 0, y: 0 }, hover = null;
+
+function grab(e, kind, extra) { e.preventDefault(); hand = { kind, id: e.pointerId, ...extra }; stage.setPointerCapture(e.pointerId); $("note").classList.remove("on"); }
+stage.addEventListener("pointerdown", (e) => {
+  if (e.button || hand || state.mini) return; const p = (pointer = at(e)), el = e.target.closest?.(".thing");
+  if (el) {
+    const id = el.dataset.id, x = parseFloat(el.style.left), y = parseFloat(el.style.top);
+    if (id === "tiza") return buy(id);
+    if (id === "iman" || id === "lupa") { if (!state.levels[id]) return buy(id); el.classList.remove("home"); el.classList.add("lift"); return grab(e, id, { el, dx: p.x - x, dy: p.y - y }); }
+    if (id === "cerilla") { const m = matches.find((m) => m.el === el); if (m.used) return; el.classList.remove("home"); el.classList.add("lift"); return grab(e, "cerilla", { el, m, dx: p.x - x, dy: p.y - y }); }
+    if (!can(id)) return nudge(id); const copy = document.createElement("div"); copy.className = "thing lift"; copy.style.pointerEvents = "none";
+    if (id === "canica") { copy.innerHTML = `<canvas width="${30 * dpr}" height="${30 * dpr}" style="width:30px;height:30px"></canvas>`; const g = copy.firstChild.getContext("2d"); g.scale(dpr, dpr); marble(g, 14, 14, 12, state.levels.canica); } else copy.innerHTML = ART.chincheta;
+    stage.append(copy); const off = id === "canica" ? [14, 14] : [16, 31]; place(copy, p.x - off[0], p.y - off[1]); return grab(e, id, { el: copy, dx: off[0], dy: off[1] });
+  }
+  if (e.target === canvas) { const s = starAt(p); if (s?.pinned) { s.pinned = false; state.levels.chincheta--; die(s, true); refresh(); return; } const w = world(p); Object.assign(finger, { on: true, x: w.x, y: w.y, vx: 0, vy: 0 }); canvas.style.cursor = "grabbing"; grab(e, "dedo"); }
+});
+stage.addEventListener("pointermove", (e) => {
+  const p = at(e), was = pointer; pointer = p; if (!hand) { hover = e.target === canvas ? starAt(p) : null; return; } if (hand.id !== e.pointerId) return;
+  if (hand.kind === "dedo") { const w = world(p); finger.tx = clamp(w.x, 0, state.w); finger.ty = clamp(w.y, 0, H); return; }
+  if (!hand.el) return; place(hand.el, p.x - hand.dx, p.y - hand.dy);
+  if (hand.kind === "iman" || hand.kind === "lupa") { const it = hand.kind === "iman" ? magnet : lens, [a, b] = poles[hand.kind]; it.sx = p.x - hand.dx + a; it.sy = p.y - hand.dy + b; it.on = inBox({ x: it.sx, y: it.sy }); }
+  if (hand.kind === "cerilla" && !hand.m.lit && !hand.m.used) { const x = p.x - hand.dx + 7, y = p.y - hand.dy + 9; if (x > MOUTH && x < MOUTH + 232 && y > 306 && y < 350) { hand.m.rub += Math.abs(p.x - was.x); if (hand.m.rub > 26) { hand.m.lit = 9; hand.m.el.querySelector(".flame").setAttribute("visibility", "visible"); } } else hand.m.rub = 0; }
+  if (hand.kind === "canica" || hand.kind === "chincheta") { const s = starAt(p, 16); ring = s && { star: s, ok: fits(hand.kind, s) }; }
+});
+const fits = (id, s) => (id === "canica" ? planets.filter((p) => p.star === s).length < 3 : s.mass >= NOVA && !s.pinned);
+function release() {
+  if (!hand) return; const h = hand; hand = null; canvas.style.cursor = "";
+  if (h.kind === "dedo") finger.on = false;
+  else if (h.kind === "iman" || h.kind === "lupa") { settle(h.kind, parseFloat(h.el.style.left), parseFloat(h.el.style.top)); h.el.classList.remove("lift"); }
+  else if (h.kind === "cerilla") { h.el.classList.remove("lift"); if (!h.m.lit && !h.m.used) { h.el.classList.add("home"); place(h.el, h.m.x, h.m.y); } }
+  else { if (ring?.ok && stars.includes(ring.star) && pay(h.kind)) { if (h.kind === "canica") planets.push({ star: ring.star, i: state.levels.canica - 1, a: rnd(6.3), v: rnd(0.5, 1) * (Math.random() < 0.5 ? -1 : 1), x: ring.star.x, y: ring.star.y }); else ring.star.pinned = true; heap(); } h.el.remove(); ring = null; }
+}
+stage.addEventListener("pointerup", release); stage.addEventListener("pointercancel", release);
+
+// Una cerilla encendida: prende la nube que toque, o la mecha de una estrella grande.
+function burnMatches(dt, now) {
+  for (const m of matches) {
+    if (m.lit) {
+      m.lit = Math.max(0, m.lit - dt); const f = m.el.querySelector(".flame"), k = 0.75 + 0.25 * hash(Math.floor(now / 90)); f.setAttribute("transform", `translate(${7 - 7 * k} 0) scale(${k})`);
+      const p = { x: parseFloat(m.el.style.left) + 7, y: parseFloat(m.el.style.top) + 2 };
+      if (inBox(p)) { const s = starAt(p, 2), w = world(p); if (s && s.mass >= NOVA && !s.pinned) { die(s, true); m.lit = 0; } else if (!s && light(w.x, w.y, 6, 18)) m.lit = 0; }
+      if (!m.lit) { m.used = 14; f.setAttribute("visibility", "hidden"); m.el.querySelector(".head").setAttribute("fill", "#2a2020"); m.el.querySelector(".stick").setAttribute("fill", "#8c7b5a"); m.el.querySelector(".side").setAttribute("fill", "#5e4f39"); if (hand?.m === m) release(); }
+    } else if (m.used) { m.used = Math.max(0, m.used - dt); m.el.classList.toggle("away", m.used < 12.5); if (!m.used) { m.el.classList.remove("away", "home"); m.rub = 0; m.el.innerHTML = ART.cerilla; place(m.el, m.x, m.y); m.el.classList.add("arrive"); } }
+  }
+}
+
+/* ---------- El cajón y la funda ---------- */
+let target = state.w;
+function glide(w) { target = clamp(w, NARROW, widest()); }
+$("pull").addEventListener("pointerdown", (e) => { const p = at(e), from = target; e.preventDefault(); $("pull").setPointerCapture(e.pointerId); const move = (m) => glide(from + (p.x - at(m).x) / S), end = () => { $("pull").removeEventListener("pointermove", move); $("pull").removeEventListener("pointerup", end); $("pull").removeEventListener("pointercancel", end); }; $("pull").addEventListener("pointermove", move); $("pull").addEventListener("pointerup", end); $("pull").addEventListener("pointercancel", end); });
+$("pull").addEventListener("keydown", (e) => { const d = { ArrowLeft: 4, ArrowRight: -4 }[e.key]; if (d) { e.preventDefault(); glide(target + d); } });
+function slide(dt) { const before = state.w; state.w += clamp((target - state.w) * Math.min(1, dt * 14), -90 * dt, 90 * dt); if (Math.abs(target - state.w) < 0.02) state.w = target; if (before !== state.w || !slide.done) { slide.done = true; const w = state.w * S; $("drawer").style.width = `${w + 13}px`; place($("pull"), MOUTH - w - 35, 132); place(tickets.cajon, MOUTH - w - 14, 4); $("pull").ariaValueNow = Math.round(((state.w - NARROW) / (widest() - NARROW)) * 100); } }
+
+// Arrastrar la funda mueve la caja y agita el polvo. Un clic la guarda en la esquina.
+const spot = { x: 0, y: 0 }; let move = null;
+$("sleeve").addEventListener("pointerdown", (e) => { if (e.button) return; $("sleeve").setPointerCapture(e.pointerId); move = { x: e.clientX - spot.x, y: e.clientY - spot.y, sx: e.clientX, sy: e.clientY, far: false, vx: 0, vy: 0, t: performance.now() }; });
+$("sleeve").addEventListener("pointermove", (e) => {
+  if (!move) return; if (!move.far && Math.hypot(e.clientX - move.sx, e.clientY - move.sy) < 5) return; move.far = true; const nx = e.clientX - move.x, ny = e.clientY - move.y, now = performance.now(), dt = Math.max(0.008, (now - move.t) / 1000), vx = (nx - spot.x) / dt / S, vy = (ny - spot.y) / dt / S;
+  jolt.x += clamp((vx - move.vx) * 0.22, -40, 40); jolt.y += clamp((vy - move.vy) * 0.22, -40, 40); Object.assign(move, { vx, vy, t: now }); spot.x = nx; spot.y = ny; stage.style.translate = `${nx}px ${ny}px`;
+});
+$("sleeve").addEventListener("pointerup", () => { if (move && !move.far) tuck(!state.mini); move = null; }); $("sleeve").addEventListener("pointercancel", () => (move = null));
+$("sleeve").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tuck(!state.mini); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape" && !state.mini) tuck(true); });
+function tuck(on) {
+  state.mini = on; stage.classList.add("ease"); stage.classList.toggle("mini", on); $("sleeve").ariaLabel = on ? "Abrir la caja" : "Guardar la caja en la esquina";
+  $("drawer").style.transform = on ? `translateX(${state.w * S - 96}px)` : ""; setTimeout(() => stage.classList.remove("ease"), 340);
+}
+
+/* ---------- Notas y etiquetas ---------- */
+let noted = null;
+function note(id, x, y) { const s = id === "cerilla" ? MATCH : SHOP[id], n = $("note"); n.innerHTML = `<b>${s.name}.</b> ${s.does}`; const t = id === "cerilla" ? { x: 600, y: 350 } : id === "cajon" ? { x: MOUTH - state.w * S - 14, y: 0 } : { x: SHOP[id].x - 20, y: SHOP[id].y }; n.style.left = `${clamp(x ?? t.x, 0, 574)}px`; n.style.top = `${id === "cajon" ? 34 : (y ?? t.y) - n.offsetHeight - 3}px`; n.classList.add("on"); }
+stage.addEventListener("pointerover", (e) => { const id = e.target.closest?.("[data-id]")?.dataset.id; if (id === noted) return; noted = id; if (id && !hand) { const el = things[id], on = (id === "iman" && magnet.on) || (id === "lupa" && lens.on); if (on) return $("note").classList.remove("on"); note(id); } else $("note").classList.remove("on"); });
+stage.addEventListener("focusin", (e) => { const id = e.target.dataset?.id; if (id && e.target.matches(":focus-visible")) note(id); }); stage.addEventListener("focusout", () => $("note").classList.remove("on"));
+function flag() {
+  const el = $("flag"); let text = "", hot = false, p = pointer; const s = ring?.star ?? (hand?.kind === "dedo" ? starAt(pointer, 4) : hover);
+  if (s && stars.includes(s)) {
+    if (hand?.kind === "canica") text = ring.ok ? "Aquí dará vueltas" : "Ya tiene tres"; else if (hand?.kind === "chincheta") text = ring.ok ? "Clavarla" : `Solo desde ${NOVA}`;
+    else if (s.pinned) text = "Clavada. Un clic la suelta y estalla"; else if (s.mass >= HOLE) { text = `${s.mass}: dejará un agujero`; hot = true; } else if (s.mass >= NOVA) { text = `${s.mass}: va a estallar`; hot = true; } else text = `${s.mass} de ${NOVA}`;
+    p = { x: toX(s.x) + size(s) * 1.5, y: toY(s.y) - size(s) * 1.5 };
+  } else if (finger.on) { const n = near[row(finger.y) * COLS + col(finger.x)]; text = `${n} de ${STAR}`; hot = n > 40; }
+  el.classList.toggle("on", !!text); if (!text) return; el.textContent = text; el.classList.toggle("hot", hot); el.style.left = `${clamp(p.x + 16, 0, 660)}px`; el.style.top = `${clamp(p.y - 34, -10, 330)}px`;
+}
+function show(id) { if (state.seen.has(id)) return; state.seen.add(id); const el = things[id]; if (el) { el.classList.remove("away"); el.classList.add("arrive"); } tickets[id].classList.remove("away"); }
+function refresh() {
+  for (const id of ["mass", "energy", "el"]) { const t = $(`n-${id}`), v = fmt(state[id]); if (t.textContent !== v) t.textContent = v; }
+  const n = stars.length, line = n ? `Contenido medio: ${n} ${n === 1 ? "estrella" : "estrellas"}` : "Contenido medio: polvo"; if ($("census").textContent !== line) $("census").textContent = line;
+  if (state.born) show("iman"); if (state.levels.iman && state.energy > 35) show("lupa"); if (state.novas) { show("cajon"); show("canica"); } if (planets.length) show("chincheta");
+  for (const [id, el] of Object.entries(tickets)) { const p = price(id), t = el.querySelector("text"), v = p === null ? "Tope" : fmt(p); if (t.textContent !== v) t.textContent = v; el.classList.toggle("can", can(id)); el.ariaLabel = `${SHOP[id].name}, ${v}`; }
+}
+
+$("gift").addEventListener("click", () => { state.mass += 400; state.energy += 600; state.el += 30; for (const id of Object.keys(SHOP)) show(id); refresh(); });
+$("again").addEventListener("click", start);
+
+let last = performance.now(), slow = 0;
+function frame(now) {
+  const dt = clamp((now - last) / 1000, 0, 0.034); last = now;
+  if (finger.on && finger.tx !== undefined) { const nx = finger.x + (finger.tx - finger.x) * 0.5, ny = finger.y + (finger.ty - finger.y) * 0.5; finger.vx = clamp((nx - finger.x) / Math.max(dt, 0.004), -70, 70); finger.vy = clamp((ny - finger.y) / Math.max(dt, 0.004), -70, 70); finger.x = nx; finger.y = ny; } else if (!finger.on) finger.tx = undefined;
+  slide(dt); follow(); step(dt); burnMatches(dt, now); draw(now); drawOver(dt, still ? 0 : Math.floor(now / 90)); if (state.levels.lupa || state.seen.has("lupa")) drawLens(); flag();
+  if ((slow += dt) > 0.15) { slow = 0; refresh(); } requestAnimationFrame(frame);
+}
+function start() {
+  Object.assign(state, { mass: 0, energy: 0, el: 0, born: 0, novas: 0, w: 74, seen: new Set() }); for (const id of Object.keys(state.levels)) state.levels[id] = 0;
+  count = 0; stars = []; planets = []; hole = null; target = 74; slide.done = false; chalk = 1; bursts.length = shards.length = flashes.length = 0;
+  for (const el of [...Object.values(things), ...Object.values(tickets)]) el.classList.add("away"); for (const id of ["iman", "lupa"]) settle(id, -999, 0);
+  for (let i = 0; i < 270; i++) grain(rnd(state.w), rnd(H), rnd(-1, 1), rnd(-1, 1));
+  show("tiza"); heap(); refresh();
+}
+start(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

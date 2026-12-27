@@ -1,0 +1,10 @@
+.c-hop { animation: a-hop .8s ease-in-out infinite alternate; } .c-2 { animation-delay: -.8s; } .c-3 { animation-delay: -.4s; }
+.c-pot { animation: a-hop 1.6s ease-in-out infinite alternate; } .c-float { animation: a-float 1.5s ease-in-out infinite alternate; }
+.c-eye { animation: blink 4.1s infinite; transform-box: fill-box; transform-origin: center; }
+.c-stir { animation: c-stir 1.3s ease-in-out infinite alternate; } @keyframes c-stir { from { transform: translateX(-26px); } to { transform: translateX(14px); } }
+.c-throw { animation: a-throw .8s ease-in-out infinite alternate; transform-origin: 424px 384px; } .c-pour { animation: a-throw 1.6s ease-in-out infinite alternate-reverse; transform-origin: 994px 322px; }
+.c-lick { animation: a-hop .3s ease-in-out infinite alternate; } .c-tail { animation: a-tail .8s ease-in-out infinite alternate; transform-origin: -40px -14px; }
+.c-moon { animation: a-tail 3s ease-in-out infinite alternate; } .c-sway { animation: a-hop 2.4s ease-in-out infinite alternate; }
+.c-bub { animation: a-bub 3s ease-in infinite; } .c-fill { animation: a-fill 2.4s ease-in-out infinite alternate; } .c-swirl { animation: a-stir 1.3s ease-in-out infinite alternate; }
+.c-star { animation: c-star 3s infinite; } @keyframes c-star { 50% { opacity: .25; } } .c-glow { animation: a-hop 1.6s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+.c-food:hover, .a-food:hover { filter: brightness(1.1); } .c path, .c ellipse, .c circle { transition: fill .35s; }

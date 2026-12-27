@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8" /><title>Horno</title>
+<script type="module">
+  // Lo abre `hornear.mjs`: convierte las piezas en una imagen y dice dónde ha quedado cada una.
+  import { DRAW } from "./piezas.ts";
+  // Para pantallas al 100, al 125 y al 150 % o más.
+  const DETAILS = [1.15, 1.45, 1.75];
+  const [WIDTH, GAP] = [1500, 2];
+  const jobs = [...DRAW].map(([name, [w, h, ax, ay, body]]) => ({ name, w, h, ax, ay, body }));
+  /** En baldas, de la más alta a la más baja. Devuelve dónde va cada una y el alto que ocupan. */
+  function shelve(list) {
+    const spots = new Map();
+    let [x, y, shelf] = [0, 0, 0];
+    for (const job of [...list].sort((a, b) => b.h - a.h || b.w - a.w)) {
+      if (x + job.w > WIDTH) [x, y, shelf] = [0, y + shelf + GAP, 0];
+      spots.set(job, [x, y]);
+      x += job.w + GAP;
+      shelf = Math.max(shelf, job.h);
+    }
+    return { spots, tall: y + shelf };
+  }
+  const all = shelve(jobs);
+  /** Las que alumbra el caldero, en el mismo sitio: así la app junta las dos imágenes de una vez. */
+  const lit = { spots: new Map([...all.spots].filter(([job]) => job.body.includes("LUZ"))), tall: all.tall };
+  const sprites = Object.fromEntries(jobs.map((job) => [job.name, [job.w, job.h, job.ax, job.ay, ...all.spots.get(job)]]));
+
+  const sheet = ({ tall }, detail) => Object.assign(document.createElement("canvas"), { width: Math.ceil(WIDTH * detail), height: Math.ceil(tall * detail) }).getContext("2d", { willReadFrequently: true });
+  /** Las piezas en sus baldas, con la luz de ese color. */
+  async function bake({ spots, tall }, detail, light) {
+    const c = sheet({ tall }, detail);
+    for (const [{ w, h, body }, [x, y]] of spots) {
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * detail}" height="${h * detail}" viewBox="0 0 ${w} ${h}">${body.replaceAll("LUZ", light)}</svg>`)}`;
+      await image.decode();
+      c.drawImage(image, x * detail, y * detail, w * detail, h * detail);
+    }
+    return c;
+  }
+  /** Donde con luz blanca sale más claro que con luz negra, ahí da la luz: eso es lo que se tiñe. */
+  async function glow(detail) {
+    const [dark, bright] = [await bake(lit, detail, "#000"), await bake(lit, detail, "#fff")];
+    const { width, height } = dark.canvas;
+    const [a, b] = [dark, bright].map((c) => c.getImageData(0, 0, width, height));
+    for (let i = 0; i < a.data.length; i += 4) {
+      b.data[i + 3] = ((b.data[i + 1] - a.data[i + 1]) * b.data[i + 3]) / 255;
+      b.data[i] = b.data[i + 1] = b.data[i + 2] = 255;
+    }
+    dark.putImageData(b, 0, 0);
+    return dark;
+  }
+  const images = {};
+  const text = (c, quality) => c.canvas.toDataURL("image/webp", quality).split(",")[1];
+  for (const detail of DETAILS) {
+    images[detail] = text(await bake(all, detail, "none"), 0.93);
+    images[`${detail}-luz`] = text(await glow(detail), 0.9);
+  }
+  window.pan = { map: { details: DETAILS, sprites }, images };
+</script>

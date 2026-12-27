@@ -1,0 +1,10 @@
+# Tienen la terminación, pero no son lo que parecen o dan frases sin gracia. Separadas por espacios.
+# -ar, -er, -ir
+alcázar alfiler aljófar alquiler ámbar ayer azófar bachiller césar collar cualquier espaldar familiar haber júpiter lugar lunar maguer manjar menester mercader mujer particular primer singular
+acontecer acorrer coger contravenir desfacer erutar escurecer escusar forzar redundar suceder
+# -ando, -iendo
+blando cogiendo cuando entiendo orlando habiendo ahechando antecogiendo embrazando trasudando
+# -ado, -ido
+aficionado alongado cogido apasionado apellido asalariado asendereado atentado atrevido barbado bocado brocado cabido comedido condado convidó cuidado cuitado cuñado cupido debido delgado delicado demasiado desaforado desagradecido desaguisado desalmado desamorado desastrado descaminado descuidado descuido desdichado desenfado desgraciado desmesurado despavorido despoblado desvariado desventurado disparatado enfado estado estrado fementido forzado grado habido intencionado intitulado intrépido intricado leonado letrado malaventurado malparado marido olvido pecado podido prado proveído recado reprehendido ruido salido soldado sonido sucedido acontecido tenido trasladó vellido verdugado escusado
+# -ada, -ida
+almohada andrada cogida arremetida camarada cebada celada colada cuchillada debida demasiada embajada enfada enramada ensalada entrada espada estacada forzada granada homicida impida intencionada jornada lanzada majada manada morada nonada olvida palmada pedrada pérdida posada proveída puntada puñada quijada referida salida sobajada tenida venida

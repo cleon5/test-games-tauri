@@ -1,0 +1,60 @@
+/* Caricatura de noche: contorno grueso, color plano y sombras duras. */
+@font-face { font-family: Rotulo; font-weight: 100 900; font-display: block; src: url("/fuentes/Grandstander.ttf"); }
+:root {
+  --ink: #152042; --night: #2a3190; --far: #1b2170; --card: #3b44b4; --paper: #fff6e2; --gold: #ffd23e; --pale: #c9d0ff;
+  color-scheme: dark;
+  font: 600 15px/1.35 Rotulo, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: transparent; }
+body { color: var(--ink); user-select: none; cursor: default; }
+/* Fuera de la app, algo detrás para ver el dibujo. */
+body.web { background: #e8e4da; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 4px solid #39c0ff; outline-offset: 2px; }
+
+#stage { position: fixed; left: 0; bottom: 0; touch-action: none; }
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* El dibujo recoge el ratón; estos, solo el teclado. */
+#keys button { position: fixed; pointer-events: none; color: transparent; border-radius: 14px; overflow: hidden; }
+
+.slip { color: var(--ink); background: #fff; border: 4px solid var(--ink); border-radius: 15px 12px 16px 11px; box-shadow: 0 4px 0 var(--ink); padding: 4px 13px 5px; font: 800 15px/19px Rotulo, sans-serif; }
+.slip:hover { background: var(--gold); }
+.slip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+/* Encima del tejado, que es donde no hay nada que tocar. */
+#notes { position: fixed; left: max(8px, calc(var(--hut, 50%) - 96px)); bottom: 158px; width: 232px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.awake #notes { bottom: calc(328px * var(--fit, 1)); }
+.note { padding: 7px 14px 9px; line-height: 19px; text-wrap: balance; pointer-events: auto; }
+#alert { background: var(--gold); }
+
+.sheet { position: fixed; inset: auto; left: 50%; bottom: 12px; transform: translateX(-50%); width: min(1310px, 98vw); height: min(474px, calc(100vh - 16px)); overflow: auto; padding: 14px 28px 22px; color: var(--paper); background: var(--night); border: 7px solid var(--ink); border-radius: 34px 28px 36px 30px / 30px 36px 28px 34px; outline: 4px solid var(--paper); user-select: text; scrollbar-color: var(--gold) transparent; scrollbar-width: thin; }
+.sheet::backdrop { background: transparent; }
+.sheet h1 { font: 900 30px/36px Rotulo, sans-serif; text-align: center; color: var(--gold); outline: 0; }
+#nights, #seen { text-align: center; margin-top: 2px; }
+#choice { width: min(1000px, 98vw); height: auto; }
+#choice-text { text-align: center; max-width: 720px; margin: 2px auto 12px; text-wrap: balance; }
+#choice-list { display: flex; justify-content: center; gap: 18px; padding-bottom: 6px; }
+#choice-list button { display: flex; flex-direction: column; justify-content: flex-start; width: 224px; padding: 8px 8px 12px; border: 5px solid var(--ink); border-radius: 22px 18px 24px 19px; background: var(--card); box-shadow: 0 5px 0 var(--ink); text-align: center; line-height: 19px; }
+#choice-list button:hover { background: #5661dc; }
+#choice-list button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+#choice-list b { display: block; color: var(--gold); font-size: 20px; line-height: 25px; margin-top: 6px; }
+#pliego h2 { font: 800 19px/24px Rotulo, sans-serif; margin: 16px 0 8px; color: var(--gold); }
+#pliego h2 small { font: 600 15px/24px Rotulo, sans-serif; color: var(--pale); }
+.cross { position: sticky; float: right; top: 0; width: 40px; height: 40px; border: 5px solid var(--ink); border-radius: 50%; color: #fff; font: 900 27px/34px Rotulo, sans-serif; z-index: 2; background: #e8395a; box-shadow: 0 4px 0 var(--ink); }
+.cross:hover { background: #ff5d73; }
+.vignette { display: block; width: 100%; height: auto; border: 4px solid var(--ink); border-radius: 15px 12px 16px 11px; }
+.cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; list-style: none; padding: 0; }
+.cards li { display: flex; }
+.cards button { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; padding: 5px 5px 8px; border: 4px solid var(--ink); border-radius: 20px 17px 22px 16px; background: var(--card); box-shadow: 0 4px 0 var(--ink); text-align: center; text-wrap: balance; font: 600 12.5px/16px Rotulo, sans-serif; }
+.cards b { display: block; font-size: 15px; line-height: 19px; margin-top: 4px; }
+.cards button:not(:disabled):hover { background: #5661dc; }
+.cards button:disabled { cursor: default; box-shadow: none; background: var(--far); }
+.cards .now { outline: 4px solid var(--gold); }
+.cards [aria-pressed="true"], .cards button[aria-pressed="true"]:hover { background: var(--gold); color: var(--ink); }
+.stars { display: block; font-size: 18px; line-height: 20px; color: var(--gold); } .stars i { color: var(--far); font-style: normal; }
+.cards [aria-pressed="true"] .stars { color: #b96a00; }
+#keep { border-top: 6px dotted var(--card); margin-top: 20px; padding-top: 12px; }
+#noisy { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; } #noise { width: 18px; height: 18px; accent-color: var(--gold); }
+#keep textarea { width: 100%; font: 12px/1.35 Consolas, monospace; background: var(--far); border: 4px solid var(--ink); border-radius: 14px; padding: 8px 10px; color: var(--paper); resize: none; margin-top: 6px; }
+.actions { display: flex; gap: 8px; margin-top: 8px; align-items: center; }

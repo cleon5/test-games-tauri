@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Gotas en el cristal</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app" class="mini">
+      <!-- La barra y el alféizar: de donde se arrastra la ventana. -->
+      <div id="rod" class="panel-only"><svg width="790" height="30" aria-hidden="true"><path d="M14 11h762" stroke="#b98a35" stroke-width="7" stroke-linecap="round" /><path d="M14 9.500h762" stroke="#e8c479" stroke-width="2" stroke-linecap="round" /><circle cx="10" cy="11" r="8" fill="#b98a35" /><circle cx="780" cy="11" r="8" fill="#b98a35" /><path d="M160 11v18M630 11v18" stroke="#2c3438" stroke-width="6" /></svg></div>
+      <div id="sill" class="panel-only">
+        <svg width="790" height="46" aria-hidden="true"><path d="M6 8h778v26H6z" fill="#dfe6e2" /><path d="M6 30h778v10H6z" fill="#aebbb7" /><path d="M84 8v32M162 8v32M240 8v32M318 8v32M396 8v32M474 8v32M552 8v32M630 8v32M708 8v32" stroke="#aebbb7" stroke-width="2" /><path d="M182 9l14 11-9 9" fill="none" stroke="#8b9a96" stroke-width="1.200" /></svg>
+        <p id="rate"></p>
+      </div>
+
+      <div id="pane" data-no-drag>
+        <button id="frame" type="button" aria-label="Golpear el marco: hace caer las gotas grandes"></button>
+        <svg id="wood" width="552" height="376" aria-hidden="true"><path d="M0 0l16 16M552 0l-16 16M0 376l16-16M552 376l-16-16" stroke="#6d1f28" stroke-width="1.500" /><path d="M38 0h26l-5 5-9-2-6 4zM552 288v30l-6-4 2-11-5-7zM0 214l5 4-1 13-4 5zM402 376l5-5 13 2 5-3 6 6z" fill="#c9a77c" /><path d="M258 361h36v9h-36z" fill="#b98a35" /><path d="M272 353h8v20h-8z" fill="#e3ad33" /></svg>
+        <canvas id="glass" role="application" tabindex="0" aria-label="Cristal empañado. Flechas para mover el dedo, Intro para agarrar o soltar una gota y espacio para empezar o terminar un camino." aria-describedby="spoken"></canvas>
+        <svg id="over" viewBox="0 0 520 344" aria-hidden="true">
+          <g id="stones"></g>
+          <circle id="finger" r="9" />
+          <g id="bug"><circle r="26" fill="transparent" /><path d="M-8-15V15M1-15V15M9-13V13" stroke="#1b1416" stroke-width="2.500" stroke-linecap="round" /><circle cx="13" r="7" fill="#1b1416" /><circle cx="16.500" cy="-3" r="1.400" fill="#fff" /><circle cx="16.500" cy="3" r="1.400" fill="#fff" /><circle r="13" fill="#e2342f" /><path d="M-13 0H13" stroke="#1b1416" stroke-width="1.500" /><g fill="#1b1416"><circle cx="-6" cy="-6.500" r="2.300" /><circle cx="4" cy="-7.500" r="2.300" /><circle cx="-6" cy="6.500" r="2.300" /><circle cx="4" cy="7.500" r="2.300" /></g></g>
+        </svg>
+      </div>
+      <button id="open" class="mini-only" type="button" aria-label="Abrir la ventana"></button>
+
+      <button id="close" class="panel-only" type="button" aria-label="Recoger la ventana"><svg width="26" height="170" aria-hidden="true"><path d="M13 0v143" stroke="#efe6d2" stroke-width="2.500" /><circle cx="13" cy="152" r="9" fill="none" stroke="#e3ad33" stroke-width="5" /></svg></button>
+      <div id="things" class="panel-only" data-no-drag role="group" aria-label="Mejoras"></div>
+      <div id="pots" class="panel-only" data-no-drag aria-hidden="true"></div>
+      <div id="fall" class="panel-only" aria-hidden="true"></div>
+      <button id="notice" class="panel-only" type="button" hidden></button>
+      <!-- En la recogida no cabe el aviso: una nota doblada dice que hay algo que leer al abrirla. -->
+      <svg id="folded" class="mini-only" width="26" height="28" aria-hidden="true"><path d="M2 3l17-2 6 6 0 19-22 1z" fill="#f8f1dc" stroke="#6d1f28" /><path d="M19 1l0 6 6 0z" fill="#cdbf98" /><path d="M12.500 9v9M12.500 21.500v1.500" stroke="#9b2f35" stroke-width="3" stroke-linecap="round" /></svg>
+      <p id="says" class="panel-only" role="status"></p>
+      <p id="spoken" class="spoken" aria-live="polite"></p>
+      <p class="spoken"><span id="amount"></span> litros</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

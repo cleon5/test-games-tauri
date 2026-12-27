@@ -1,0 +1,17 @@
+.a-hop { animation: a-hop .62s ease-in-out infinite alternate; } .a-2 { animation-delay: -.62s; } .a-3 { animation-delay: -.31s; } @keyframes a-hop { from { transform: scale(1.03, .955); } to { transform: scale(.985, 1.03); } }
+.a-pot { animation: a-hop 1.24s ease-in-out infinite alternate; }
+.a-float { animation: a-float 1.24s ease-in-out infinite alternate; } @keyframes a-float { from { transform: translateY(4px) rotate(-1.5deg); } to { transform: translateY(-10px) rotate(1.5deg); } }
+.a-eye { animation: blink 3.7s infinite; transform-box: fill-box; transform-origin: center; }
+.a-stir { animation: a-stir 1.24s ease-in-out infinite alternate; } @keyframes a-stir { from { transform: translateX(-34px); } to { transform: translateX(34px); } }
+.a-throw { animation: a-throw .62s ease-in-out infinite alternate; transform-origin: 418px 350px; } @keyframes a-throw { from { transform: rotate(-6deg); } to { transform: rotate(8deg); } }
+.a-pour { animation: a-throw 1.24s ease-in-out infinite alternate-reverse; transform-origin: 982px 280px; }
+.a-lick { animation: a-hop .31s ease-in-out infinite alternate; }
+.a-legs { animation: a-legs .31s ease-in-out infinite alternate; } .a-l2 { animation-direction: alternate-reverse; } @keyframes a-legs { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+.a-tail { animation: a-tail .62s ease-in-out infinite alternate; transform-origin: -40px -10px; } @keyframes a-tail { from { transform: rotate(-8deg); } to { transform: rotate(12deg); } }
+.a-moon { animation: a-tail 2.48s ease-in-out infinite alternate; }
+.a-bub { animation: a-bub 3s ease-in infinite; } @keyframes a-bub { from { transform: translateY(26px); opacity: 0; } 20% { opacity: 1; } 85% { opacity: 1; } to { transform: translateY(-90px); opacity: 0; } }
+.a-note { animation: a-bub 2.7s linear infinite; }
+.a-fill { animation: a-fill 2.48s ease-in-out infinite alternate; } @keyframes a-fill { from { transform: translate(-30px, 8px); } to { transform: translate(30px, -14px); } }
+.a-swirl { animation: a-stir 1.24s ease-in-out infinite alternate; }
+.a [style*="--color"], .a path, .a ellipse { transition: fill .35s; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.08); } }

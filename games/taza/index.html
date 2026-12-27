@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>La taza olvidada</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <div id="scene">
+        <div id="cloth"></div>
+        <div id="mug"></div>
+        <canvas id="cup" aria-hidden="true"></canvas>
+        <button id="target" type="button" aria-label="La taza"></button>
+        <div id="handle" title="Arrástrala por el asa"></div>
+
+        <button id="news" type="button" aria-label="Abrir el periódico">
+          <span id="sheet"></span>
+          <span class="masthead">El Posavasos</span>
+          <span id="dateline"></span>
+          <span id="headline"></span>
+          <span id="quotes"></span>
+          <span id="forecast"></span>
+        </button>
+        <button id="duck" class="slip" type="button">Bajar</button>
+
+        <button id="azucar" class="thing" type="button"></button>
+        <button id="vela" class="thing" type="button"></button>
+        <button id="gota" class="thing" type="button"></button>
+        <button id="soplo" class="thing" type="button"></button>
+        <button id="galleta" class="thing" type="button"></button>
+        <div id="tags" role="group" aria-label="Técnicas de la era"></div>
+        <div id="flags" role="group" aria-label="Elige el camino de la era" hidden></div>
+        <button id="wash" type="button" hidden><span class="art"></span><span class="slip">Lavar la taza</span></button>
+        <button id="shoo" class="slip" type="button" hidden>¡Espántala!</button>
+        <div id="card" role="status"></div>
+      </div>
+      <button id="alert" class="slip note" type="button" hidden></button>
+      <button id="away" class="slip note" type="button" hidden></button>
+      <div id="held" aria-hidden="true" hidden></div>
+
+      <dialog id="paper" aria-labelledby="paper-title">
+        <header><p id="paper-date"></p><h1 id="paper-title">El Posavasos</h1><p>Se publica cuando pasa algo, y a veces también</p></header>
+        <div class="columns">
+          <section aria-labelledby="h-stories"><h2 id="h-stories">Crónicas</h2><ol id="stories"></ol></section>
+          <section aria-labelledby="h-legends"><h2 id="h-legends">Leyendas</h2><p id="posos"></p><ul id="legends"></ul></section>
+          <section aria-labelledby="h-save"><h2 id="h-save">Se guarda partida</h2>
+            <p>Copia este texto para llevarte la taza a otro sitio, o pega aquí una que tengas guardada.</p>
+            <textarea id="save-text" rows="5" spellcheck="false" aria-label="Partida como texto"></textarea>
+            <p class="actions"><button id="export" type="button">Copiar mi partida</button><button id="import" type="button">Usar este texto</button></p>
+            <p id="save-message" role="status"></p>
+          </section>
+        </div>
+        <button id="paper-close" class="cross" type="button" aria-label="Cerrar el periódico">×</button>
+      </dialog>
+      <dialog id="menu" aria-labelledby="menu-title">
+        <h2 id="menu-title">Se van al espacio. ¿Qué te sirves ahora?</h2>
+        <p id="menu-text"></p>
+        <div id="sachets"></div>
+        <button id="menu-close" class="cross" type="button" aria-label="Todavía no">×</button>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

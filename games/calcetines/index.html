@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mercado negro de calcetines</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="strip" aria-hidden="true"></canvas>
+      <div id="papers">
+        <div id="alert" class="paper" role="alert" hidden>
+          <p id="alert-text"></p>
+          <button id="alert-close" class="cross" type="button" aria-label="Cerrar el aviso">×</button>
+        </div>
+        <div id="away" class="paper" role="status" hidden>
+          <p id="away-text"></p>
+          <button id="away-close" class="cross" type="button" aria-label="Cerrar el resumen">×</button>
+        </div>
+        <div id="news" class="paper" role="status" hidden>
+          <p><b id="news-title"></b> <span id="news-text"></span></p>
+          <button id="news-close" class="cross" type="button" aria-label="Cerrar la noticia">×</button>
+        </div>
+      </div>
+
+      <dialog id="book" aria-label="La lata">
+        <div id="tabs">
+          <div role="tablist" aria-label="Secciones">
+            <button id="tab-compras" type="button" role="tab" aria-controls="panel-compras">Compras</button>
+            <button id="tab-mundos" type="button" role="tab" aria-controls="panel-mundos">Mundos</button>
+            <button id="tab-noticias" type="button" role="tab" aria-controls="panel-noticias">Noticias</button>
+            <button id="tab-partida" type="button" role="tab" aria-controls="panel-partida">Partida</button>
+          </div>
+          <p id="purse"></p>
+          <button id="book-close" class="cross" type="button" aria-label="Cerrar la lata">×</button>
+        </div>
+        <section id="panel-compras" class="tab" role="tabpanel" aria-labelledby="tab-compras"><div id="shelf"></div></section>
+        <section id="panel-mundos" class="tab" role="tabpanel" aria-labelledby="tab-mundos" hidden><div id="worlds"></div></section>
+        <section id="panel-noticias" class="tab" role="tabpanel" aria-labelledby="tab-noticias" hidden>
+          <h2 id="masthead">El Hilo Suelto</h2>
+          <p id="headline"></p>
+          <dl id="notes"></dl>
+        </section>
+        <section id="panel-partida" class="tab" role="tabpanel" aria-labelledby="tab-partida" hidden>
+          <label id="sound-row"><input id="sound" type="checkbox" /> Sonido al hacer clic</label>
+          <p class="quiet">Copia este texto para guardar tu partida en otro sitio, o pega aquí una que tengas guardada.</p>
+          <textarea id="save-text" rows="4" spellcheck="false" aria-label="Partida como texto"></textarea>
+          <div class="actions">
+            <button id="export" type="button">Copiar mi partida</button>
+            <button id="import" type="button">Importar este texto</button>
+          </div>
+          <p id="save-message" class="quiet" role="status"></p>
+        </section>
+      </dialog>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

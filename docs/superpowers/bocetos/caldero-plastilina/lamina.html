@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><title>Lámina de plastilina</title><body style="margin:0;background:#7f97a3"><canvas id="c" width="1500" height="1180"></canvas><script src="sprites.js"></script><script>
+(async () => { const t = performance.now(); await bake(); const x = document.getElementById("c").getContext("2d"); let cx = 10, cy = 10, row = 0;
+for (const [n, s] of Object.entries(SPR)) { if (n === "ground") { x.drawImage(s.img[0], 10, 1070, s.w, s.h); continue; } if (cx + s.w > 1490) { cx = 10; cy += row + 6; row = 0; } x.drawImage(s.img[0], cx, cy, s.w, s.h); cx += s.w + 6; row = Math.max(row, s.h); }
+document.title = "lista " + Math.round(performance.now() - t) + " ms"; window.lista = document.title; })().catch((e) => { document.title = window.lista = "ERROR " + e.message; });
+</script>

@@ -1,0 +1,36 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Tres aspectos para el caldero</title>
+<style>
+@font-face { font-family: Rotulo; font-weight: 100 900; src: url("../../../../games/caldero/public/fuentes/Grandstander.ttf"); }
+* { box-sizing: border-box; margin: 0; } body { font: 16px/1.45 "Segoe UI", sans-serif; background: #e9e6df; color: #26232b; padding: 26px 0 60px; }
+header, section > p, section > h2 { width: min(1440px, 96vw); margin: 0 auto; }
+h1 { font-size: 26px; } section { margin-top: 34px; } h2 { font-size: 22px; } section > p { max-width: min(1440px, 96vw); margin-bottom: 10px; }
+.desk { position: relative; width: min(1440px, 100%); margin: 0 auto; background: #fbfaf7; border: 1px solid #cfcabf; overflow: hidden; aspect-ratio: 1440 / 560; }
+.desk::before { content: attr(data-text); position: absolute; inset: 14px 40px; color: #a9a49a; font: 15px/27px Consolas, monospace; white-space: pre-wrap; }
+.desk svg { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
+.dark .desk { background: #1b1c22; border-color: #3a3c46; } .dark .desk::before { color: #6d7180; }
+button { font: inherit; padding: 7px 14px; margin-top: 12px; border: 1px solid #8d877a; border-radius: 6px; background: #fff; cursor: pointer; }
+/*CSS*/
+@media (prefers-reduced-motion: reduce) { .desk * { animation: none !important; } }
+</style></head><body><header><h1>Tres aspectos para «Tres brujas y un caldero»</h1><p>La misma escena y las mismas reglas. Detrás, un documento, para ver cómo quedaría sobre tu pantalla. Pulsa las tres comidas: el color del caldero cambia.</p><button type="button">Ver sobre una ventana oscura</button></header><main></main>
+<script>/*JS*/</script>
+<script>
+const MIX = { red: ["#ff4438", "#ffb09a"], yellow: ["#ffbf2e", "#fff0a0"], blue: ["#3d8bff", "#b4dcff"], "red+yellow": ["#ff8a2b", "#ffd27a"], "blue+yellow": ["#3fcf6b", "#c6f7a8"], "blue+red": ["#a45cff", "#e2c2ff"], "blue+red+yellow": ["#b98a4a", "#f0dcae"] };
+const text = Array.from({ length: 7 }, () => "Acta de la reunión del jueves. Asisten todos menos Ramón, que avisa de que llega tarde. Se aprueba el presupuesto con dos cambios, y se deja para enero lo de la web. ").join("");
+for (const { id, name, says, svg, paint } of ASPECTOS) {
+  const section = document.createElement("section");
+  section.innerHTML = `<h2>${name}</h2><p>${says}</p><div class="desk" id="${id}">${svg}</div>`;
+  document.querySelector("main").append(section);
+  const desk = section.querySelector(".desk"), root = desk.querySelector("svg"); desk.dataset.text = text;
+  // Un borde claro por fuera, como una pegatina: sin él, el contorno oscuro se pierde sobre una ventana oscura.
+  const edge = document.createElementNS("http://www.w3.org/2000/svg", "g"); edge.innerHTML = root.innerHTML; edge.setAttribute("aria-hidden", "true"); edge.style.pointerEvents = "none";
+  edge.querySelectorAll("defs, clipPath, [clip-path], .c-star, .c-bub, .a-bub").forEach((e) => e.remove());
+  edge.querySelectorAll("path, ellipse, circle, rect, text").forEach((e) => { const open = e.getAttribute("fill") === "none", w = +(e.getAttribute("stroke-width") ?? 0); e.style.stroke = "#fffaf0"; e.style.strokeWidth = w + 9; if (!open) e.style.fill = "#fffaf0"; });
+  root.prepend(edge);
+  let last = ["red", "yellow"];
+  const set = () => { const [deep, pale] = MIX[[...new Set(last)].sort().join("+")]; paint(root, { deep, pale, last }); };
+  desk.querySelectorAll("svg > :not([aria-hidden]) [data-c], svg > [data-c]").forEach((e) => { e.style.cursor = "pointer"; e.addEventListener("click", () => { last = [last.at(-1), e.dataset.c]; set(); }); });
+  set();
+}
+const button = document.querySelector("button"); button.addEventListener("click", () => { button.textContent = document.body.classList.toggle("dark") ? "Ver sobre una ventana clara" : "Ver sobre una ventana oscura"; });
+window.listo = true;
+</script></body></html>

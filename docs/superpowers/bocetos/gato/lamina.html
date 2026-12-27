@@ -1,0 +1,15 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><title>Lámina del gato</title>
+<style>@font-face{font-family:Rotulo;src:url("FUENTE");font-weight:100 900}body{margin:0;background:linear-gradient(90deg,#fff 50%,#1e2430 50%)}canvas{display:block}</style>
+<canvas id="k"></canvas><script>/*JS*/
+document.fonts.load('800 20px Rotulo').then(()=>{
+const cv=document.getElementById("k"),q=2;cv.width=1400*q;cv.height=900*q;cv.style.width="1400px";const c=cv.getContext("2d");c.scale(q,q);c.lineCap=c.lineJoin="round";
+const L={sit:{lx:0,ly:.05,pup:.8,lid:0},walk:{lx:.6,ly:.2,pup:.5,lid:.1},crouch:{lx:.5,ly:.4,pup:1,lid:0},loaf:{lid:1,lx:.2,ly:.3},arch:{scare:1,ear:.8,eye:1.15,pup:.1},leap:{pup:.9,lx:.4,ly:.4}};
+Object.keys(BREED).forEach((id,j)=>Object.keys(POSE).forEach((p,i)=>{if(j>0&&i>3)return;drawStill(c,id,p,110+(i>3?(i-3):0)*0+i*210+(j%1),170+0,1,L[p])
+}));
+c.clearRect(0,0,1400,900);
+Object.keys(POSE).forEach((p,i)=>drawStill(c,"tizon",p,110+i*225,165,1,L[p]));
+["croqueta","duquesa","baron","pelusa"].forEach((id,j)=>["sit","walk","loaf"].slice(0,j%2?3:3).forEach((p,i)=>drawStill(c,id,p,80+(j*3+i)*112,340+(i%2)*0,.82,[{pup:.7,lx:0},{lx:.6,angry:1,pup:.2,ear:.8},{lid:1}][i])));
+Object.keys(ART).forEach((id,i)=>{const x=80+(i%9)*150,y=i<9?510:690,m=["calma","nervio","panico","oro"][i%4];c.save();c.translate(x,y);c.scale(1.25,1.25);drawItem(c,id);const f=FACE[id];drawFace(c,f[0],f[1],f[2],m,.5,-.3,1.3);c.restore()});
+["calma","nervio","panico","oro"].forEach((m,i)=>{c.save();c.translate(100+i*200,860);c.scale(1.25,1.25);drawItem(c,"jarron");drawFace(c,...FACE.jarron,m,.5,-.3,1.3);c.restore()});
+document.title="lista"})
+</script></html>

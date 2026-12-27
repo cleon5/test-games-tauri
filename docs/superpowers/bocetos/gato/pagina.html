@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Boceto 3: el gato de la estantería</title>
+<style>
+  @font-face { font-family: Rotulo; font-weight: 100 900; font-display: block; src: url("FUENTE"); }
+  :root { --ink: #2b1638; --crema: #fff6e0; --yel: #ffd34d; --grn: #8ed04b; --red: #ff5a6e; --type: Rotulo, "Trebuchet MS", sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; }
+  body { background: #7d95a1; font: 15px/1.5 "Segoe UI", sans-serif; color: #222; }
+  body.oscuro { background: #101418; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; }
+  [hidden] { display: none !important; }
+
+  /* Lo que haría de escritorio */
+  .win { position: absolute; background: #fff; box-shadow: 0 10px 34px #0005; display: flex; flex-direction: column; overflow: hidden; }
+  .win header { background: #e9edf0; padding: 7px 12px; font-size: 13px; color: #445; }
+  .win div { padding: 16px 26px; flex: 1; outline: 0; overflow: auto; }
+  #doc { left: 4%; top: 5%; width: 50%; bottom: 0; } #cod { right: 4%; top: 17%; width: 38%; bottom: 0; }
+  #cod div { white-space: pre; font: 14px/1.7 Consolas, monospace; background: #1e2430; color: #c9d4e5; }
+  .oscuro .win, .oscuro .win header { background: #1d232b; color: #b9c4d0; }
+  #mandos { position: fixed; right: 14px; top: 12px; z-index: 9; width: 300px; background: #fff; border: 1px solid #99a; padding: 8px 12px 10px; font-size: 13.5px; }
+  #mandos summary { cursor: pointer; font-weight: 600; }
+  #mandos p { margin: 7px 0 3px; }
+  #mandos button { border: 1px solid #889; padding: 1px 8px 2px; margin: 0 3px 4px 0; background: #f4f5f7; cursor: pointer; }
+  #mandos button[aria-pressed="true"] { background: #234; color: #fff; }
+
+  /* La franja. El dibujo no recibe el ratón: solo estos botones, que siguen a cada cosa. */
+  #lienzo { position: fixed; left: 0; bottom: 0; pointer-events: none; z-index: 2; }
+  #mundo { position: fixed; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; z-index: 3; font-family: var(--type); user-select: none; }
+  #mundo > button { position: absolute; border-radius: 12px; touch-action: none; cursor: pointer; }
+  #mundo button:focus { outline: none; }
+  #mundo button:focus-visible { outline: 4px solid #1a6cd4; outline-offset: 2px; }
+  #mundo > .caja, #mundo > .cosa, #mundo > .juguete, #mundo > .percha, #mundo > #gato, #mundo > .caida, #mundo > #puntero { cursor: grab; } #mundo > [aria-disabled="true"] { cursor: default; }
+  #tapa { position: fixed; inset: 0; z-index: 4; cursor: grabbing; touch-action: none; } #tapa.luz { cursor: none; }
+
+  .papel { position: absolute; background: #fff; color: var(--ink); border: 3.5px solid var(--ink); border-radius: 18px 16px 20px 15px / 16px 20px 15px 18px; box-shadow: 0 0 0 3px var(--crema); font: 650 17px/20px var(--type); }
+  #nota { left: -156px; bottom: 300px; width: 224px; padding: 11px 13px 10px; transform: rotate(-1.4deg); }
+  #nota::after { content: ""; position: absolute; left: 60%; bottom: -15px; border: 9px solid transparent; border-top: 14px solid var(--ink); border-bottom: 0; }
+  #rotulo { padding: 6px 12px 7px; width: max-content; max-width: 250px; pointer-events: none; z-index: 5; }
+  #rotulo span { font-weight: 450; display: block; }
+
+  /* Álbum y mudanza */
+  dialog { border: 4px solid var(--ink); border-radius: 26px 22px 28px 20px / 22px 28px 20px 26px; padding: 18px 24px 20px; background: var(--crema); color: var(--ink); font: 550 16px/20px var(--type); max-width: min(760px, 94vw); max-height: 94vh; overflow: auto; box-shadow: 0 0 0 4px #fff, 0 16px 0 4px #2b163833; }
+  dialog::backdrop { background: #2b163855; }
+  dialog h2 { margin: 0 0 4px; font: 900 27px/1.1 var(--type); } dialog h3 { margin: 12px 0 4px; font: 800 18px/1.1 var(--type); } dialog p { margin: 0 0 12px; }
+  .fila { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .fila figure { margin: 0; padding: 5px 4px 7px; text-align: center; font-size: 14px; line-height: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; }
+  .fila figure.no { background: #f0e4cc; border-style: dashed; } .fila figure.oro { background: var(--yel); }
+  .fila canvas, .manias canvas { display: block; margin: 0 auto; } .fila small { display: block; font-size: 13px; font-weight: 450; }
+  .trucos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(212px, 1fr)); gap: 6px 10px; font-size: 15px; line-height: 18px; } .trucos li { padding: 4px 10px 5px; border: 2.5px dashed #b9a88c; border-radius: 11px; font-weight: 450; } .trucos .si { background: #c9f0a4; border: 2.5px solid var(--ink); font-weight: 750; }
+  .manias { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 10px; }
+  dialog button { cursor: pointer; } .manias button { display: flex; flex-direction: column; align-items: center; padding: 6px 8px 11px; background: #fff; border: 3.5px solid var(--ink); border-radius: 18px; font-size: 15px; line-height: 18px; }
+  .manias button b { display: block; font-weight: 850; font-size: 18px; } .manias button:disabled { opacity: .55; cursor: default; } .manias button:enabled:hover, .manias button:focus-visible { background: var(--yel); outline: 0; }
+  dialog .cerrar { margin-top: 14px; padding: 6px 16px 7px; background: var(--grn); border: 3.5px solid var(--ink); border-radius: 14px; font-weight: 800; } dialog .cerrar:hover { background: #a9e066; } dialog button:focus-visible { outline: 4px solid #1a6cd4; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<article class="win" id="doc"><header>Informe trimestral</header><div contenteditable="true" spellcheck="false"><h2>Informe trimestral</h2><p>Esto hace de tu ventana de trabajo. Escribe aquí y haz clic donde quieras: donde no hay dibujo, el clic llega a esta ventana.</p><p>Las ventas subieron un cuatro por ciento respecto al trimestre anterior, sobre todo en vajilla. El departamento de reposición pide más jarrones y no explica por qué.</p></div></article>
+<article class="win" id="cod"><header>index.ts</header><div>import { abrir } from "./puerta";
+
+export function saludar(nombre: string) {
+  if (!nombre) return "hola";
+  return `hola, ${nombre}`;
+}
+
+abrir();</div></article>
+
+<canvas id="lienzo" aria-hidden="true"></canvas>
+<main id="mundo">
+  <button id="gato" type="button"></button>
+  <button id="visita" type="button" hidden></button>
+  <button id="puntero" type="button" aria-label="Láser. Pulsa para encenderlo y muévelo con el ratón o las flechas"></button>
+  <button id="libreta" type="button" aria-label="Abrir el álbum"></button>
+  <button id="regalo" type="button" aria-label="Abrir el paquete" hidden></button>
+  <button id="furgo" type="button" aria-label="Mudarse" hidden></button>
+  <div id="nota" class="papel" role="status" hidden></div>
+  <div id="rotulo" class="papel" hidden></div>
+</main>
+<div id="tapa" hidden></div>
+<dialog id="album" aria-labelledby="albumT"></dialog>
+<dialog id="mudanza" aria-labelledby="mudanzaT"></dialog>
+
+<details id="mandos"><summary>Mandos del boceto</summary>
+  <p>Para probar deprisa</p>
+  <button id="rico">Dame 2.000 monedas</button><button id="maduro">Dorar todo</button>
+  <p>Que pase ya</p>
+  <button id="locura">Locura</button><button id="llama">Visita</button><button id="caja">Paquete</button><button id="muda">Mudanza</button><button id="bicho">Mosca</button><button id="lleno">Juguetes listos</button>
+  <p>Al apartar el ratón</p>
+  <button data-size="1">Se encoge</button><button data-size="">Se queda grande</button>
+  <p>Sonido y escritorio</p>
+  <button id="sonido">Sonido</button><button data-dark="">Claro</button><button data-dark="1">Oscuro</button><button id="again">Empezar de cero</button>
+</details>
+<script>
+/*JS*/
+</script>
+</body>
+</html>

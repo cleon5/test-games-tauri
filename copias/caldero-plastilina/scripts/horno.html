@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8" /><title>Horno</title>
+<script type="module">
+  // Lo abre `hornear.mjs`: convierte las piezas en una imagen y dice dónde ha quedado cada una.
+  import { DRAW, filters } from "./piezas.ts";
+  // Para pantallas al 100, al 125 y al 150 % o más.
+  const DETAILS = [1.15, 1.45, 1.75];
+  const [WIDTH, GAP] = [1500, 2];
+  const jobs = [...DRAW].flatMap(([name, [w, h, ax, ay, body, boil]]) => Array.from({ length: boil }, (_, v) => ({ name, w, h, ax, ay, body, v })));
+  jobs.sort((a, b) => b.h - a.h || b.w - a.w);
+  // En baldas: de la más alta a la más baja.
+  let [x, y, shelf] = [0, 0, 0];
+  for (const job of jobs) {
+    if (x + job.w > WIDTH) [x, y, shelf] = [0, y + shelf + GAP, 0];
+    [job.x, job.y] = [x, y];
+    x += job.w + GAP;
+    shelf = Math.max(shelf, job.h);
+  }
+  const sprites = {};
+  for (const { name, w, h, ax, ay, v, x, y } of jobs) (sprites[name] ??= [w, h, ax, ay])[4 + v] = [x, y];
+  const images = {};
+  for (const detail of DETAILS) {
+    const canvas = Object.assign(document.createElement("canvas"), { width: Math.ceil(WIDTH * detail), height: Math.ceil((y + shelf) * detail) });
+    const c = canvas.getContext("2d");
+    for (const { w, h, body, v, x, y } of jobs) {
+      const image = new Image();
+      image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * detail}" height="${h * detail}" viewBox="0 0 ${w} ${h}"><defs>${filters(3 + v * 5, w, h)}</defs>${body}</svg>`)}`;
+      await image.decode();
+      c.drawImage(image, x * detail, y * detail, w * detail, h * detail);
+    }
+    images[detail] = canvas.toDataURL("image/webp", 0.93).split(",")[1];
+  }
+  window.pan = { map: { details: DETAILS, sprites }, images };
+</script>
