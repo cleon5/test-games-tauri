@@ -1,19 +1,24 @@
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { AMULET_IDS } from "./balance.ts";
 import { CAST } from "./people.ts";
-import MAP from "./piezas.json" with { type: "json" };
+import { DRAW } from "./pieces.ts";
 import { RECIPES } from "./recipes.ts";
 
 // Los personajes traen las bocas dibujadas, y aquí no hay navegador.
 vi.hoisted(() => vi.stubGlobal("Path2D", class {}));
-const has = (name: string) => expect(Object.hasOwn(MAP.sprites, name), `falta «${name}»`).toBe(true);
+const has = (name: string) => expect(DRAW.has(name), `falta «${name}»`).toBe(true);
 
-describe("las piezas horneadas", () => {
-  it("sale de las piezas de ahora: si falla, `pnpm --filter caldero hornear`", () => {
-    const pieces = ["../scripts/piezas.ts", "./palette.ts"].map((f) => readFileSync(new URL(f, import.meta.url), "utf8")).join("").replaceAll("\r", "");
-    expect(MAP.seal).toBe(createHash("sha256").update(pieces).digest("hex").slice(0, 16));
+describe("las piezas", () => {
+  it("solo usan el SVG que entiende `svg.ts`", () => {
+    const known: Record<string, string> = { g: "transform clip-path", clipPath: "id", path: "d fill stroke stroke-width stroke-linecap stroke-linejoin transform opacity clip-rule", circle: "cx cy r fill stroke stroke-width fill-opacity transform", ellipse: "cx cy rx ry fill stroke stroke-width transform", rect: "x y width height fill" };
+    for (const [name, [, , , , body]] of DRAW) for (const [, tag, rest] of body.matchAll(/<([a-zA-Z]+)([^>]*)>/g)) {
+      expect(Object.keys(known), name).toContain(tag);
+      for (const [, attribute, value] of rest!.matchAll(/([\w-]+)="([^"]*)"/g)) {
+        expect(known[tag!]!.split(" "), `${name}: <${tag}>`).toContain(attribute);
+        expect(value, `${name}: ${attribute}`).not.toMatch(/NaN|undefined/);
+      }
+    }
   });
   it("tiene todo lo que se dibuja", () => {
     for (const { id } of RECIPES) has(`potion-${id}`);

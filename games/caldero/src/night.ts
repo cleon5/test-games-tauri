@@ -1,6 +1,6 @@
 import { POT, SCENE } from "./layout.ts";
 import { COL, dim, INK, LIGHTS, mix, type Light } from "./palette.ts";
-import { put, setLight, slate } from "./sprites.ts";
+import { place, put, setLight, slate } from "./sprites.ts";
 
 /** El cielo: una nube de noche, con el borde a festones. */
 const CLOUD = new Path2D("M10 478C-6 440 -2 392 14 356C-6 282 30 196 112 168C128 104 216 74 292 98C340 38 452 22 528 62C590 10 724 0 800 42C880 8 998 20 1048 76C1130 54 1218 88 1244 148C1326 140 1400 188 1412 260C1440 312 1442 396 1428 440C1430 456 1428 470 1424 478Z");
@@ -70,7 +70,8 @@ export function createNight() {
         step = calm ? FADE.steps : Math.min(FADE.steps, step + (seconds / FADE.seconds) * FADE.steps);
         const k = Math.floor(step) / FADE.steps;
         const goal = LIGHTS[hue]!;
-        light = [mix(from[0], goal[0], k), mix(from[1], goal[1], k), mix(from[2], goal[2], k), mix(from[3], goal[3], k)];
+        // El borde de las cosas cambia de una vez, a la mitad: así las piezas se repintan una vez, y no ocho.
+        light = [mix(from[0], goal[0], k), mix(from[1], goal[1], k), k < 0.5 ? from[2] : goal[2], mix(from[3], goal[3], k)];
       }
       if (painted !== light[0]) {
         painted = light[0];
@@ -79,13 +80,10 @@ export function createNight() {
       }
       open += ((awake ? 1 : 0) - open) * (calm ? 1 : 1 - Math.exp(-seconds * 11));
       const tall = LOW + (1 - LOW) * open;
-      to.save();
-      to.translate(0, 478);
-      to.scale(1, tall);
-      to.translate(0, -478);
-      to.drawImage(c.canvas, 0, 0, SCENE.w, 484);
-      if (awake) for (const [x, y, k] of ALIVE) put(to, "twinkle", x, y, { k: k * (0.75 + 0.35 * Math.sin(now * 2.6 + x)) });
-      to.restore();
+      place(to, 0, 478 * (1 - tall), 0, 1, tall, () => {
+        to.drawImage(c.canvas, 0, 0, SCENE.w, 484);
+        if (awake) for (const [x, y, k] of ALIVE) put(to, "twinkle", x, y, { k: k * (0.75 + 0.35 * Math.sin(now * 2.6 + x)) });
+      });
     },
     /** El charco de luz bajo el caldero. */
     pool(to: CanvasRenderingContext2D): void {

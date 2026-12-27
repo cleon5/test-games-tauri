@@ -8,7 +8,7 @@ import { COL, HUES, INK } from "./palette.ts";
 import { actor, bottlePiece, CAST, drawActor, pose, type Air, type Guest } from "./people.ts";
 import { isStill, WITCH_IDS, type Recipe } from "./recipes.ts";
 import type { Game } from "./sim.ts";
-import { put, shade, write } from "./sprites.ts";
+import { place, put, shade, write } from "./sprites.ts";
 import type { Voice } from "./voice.ts";
 import type { Bubble, World } from "./world.ts";
 import type { Lesson } from "./lesson.ts";
@@ -53,12 +53,9 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
 
   function tag(c: CanvasRenderingContext2D, text: string, x: number, y: number, on: boolean, k = 1): void {
     put(c, on ? "tag-on" : "tag", x, y, { k: k * 0.9 });
-    c.save();
-    c.translate(x + 5 * k, y + 6 * k);
-    c.scale(k, k);
-    c.globalAlpha *= on ? 1 : 0.75;
-    write(c, text, 0, 0, text.length > 6 ? 15 : 18);
-    c.restore();
+    c.globalAlpha = on ? 1 : 0.75;
+    write(c, text, x + 5 * k, y + 6 * k, (text.length > 6 ? 15 : 18) * k);
+    c.globalAlpha = 1;
   }
   const price = (c: CanvasRenderingContext2D, ware: { price: number; can: boolean }, at: Point, k: number): void => {
     tag(c, formatNumber(Math.ceil(ware.price)), at.x, at.y, ware.can, k);
@@ -66,13 +63,12 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
   };
   function bubble(c: CanvasRenderingContext2D, b: Bubble): void {
     if (b.hue) {
-      c.save();
       c.globalAlpha = 0.6;
       c.fillStyle = HUES[b.hue]!;
       c.beginPath();
       c.arc(b.x, b.y, 30 * b.k, 0, 7);
       c.fill();
-      c.restore();
+      c.globalAlpha = 1;
     }
     put(c, "bubble", b.x, b.y, { k: b.k });
   }
@@ -86,12 +82,20 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
     if (shares[top]! > (shares[night.hue - 1] ?? 0) + LEAD) night.turn(top + 1);
   }
   function pot(c: CanvasRenderingContext2D, t: number): void {
-    const { spoon } = world;
     night.pool(c);
-    c.save();
-    c.translate(POT.x, 412);
-    c.rotate(world.wobble.sq * 0.012);
-    c.translate(-POT.x, -412);
+    // Se bambolea por la base.
+    place(c, POT.x, 412, world.wobble.sq * 0.012, 1, 1, () => place(c, -POT.x, -412, 0, 1, 1, () => cauldron(c, t)));
+    const logs = Math.min(4, Math.ceil(game.levels.lena / 3));
+    for (let i = 0; i < logs; i++) put(c, "logs", POT.x + [-54, 58, -20, 30][i]!, 440 - Math.floor(i / 2) * 10, { k: 0.8, sx: i & 1 ? -1 : 1 });
+    put(c, "logs", POT.x, 442, { k: 1.1 });
+    const heat = 0.12 + game.heat;
+    [-96, -58, -20, 18, 56, 94].forEach((x, i) => {
+      const k = 0.46 + heat * 0.6 + Math.sin(t * 9 + i * 2.1) * 0.06;
+      put(c, i % 2 ? "flame2" : "flame", POT.x + x, 440, { k: k * 1.1, sx: 1.1 + Math.sin(t * 11 + i) * 0.08, r: Math.sin(t * 6 + i) * 0.1 });
+    });
+  }
+  function cauldron(c: CanvasRenderingContext2D, t: number): void {
+    const { spoon } = world;
     c.fillStyle = "#0d1238";
     c.beginPath();
     c.ellipse(POT.x, POT.y, 186, 57, 0, 0, 7);
@@ -102,7 +106,7 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
       shine();
       liquidAt = world.now;
     }
-    // Solo para el líquido: con las piezas, la gráfica copiaría la hoja entera en cada cuadro (250 MB más en reposo).
+    // Solo para el líquido: con las piezas, la gráfica copiaría su hoja entera en cada cuadro (250 MB más en reposo).
     c.imageSmoothingQuality = "high";
     c.drawImage(liquid.canvas, POT.x - POT.rx - 5, POT.y + 3 - POT.ry, POT.rx * 2 + 10, POT.ry * 2 + 4);
     c.imageSmoothingQuality = "low";
@@ -138,15 +142,6 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
     }
     const offer = shop.amulet();
     if (offer && world.awake) put(c, `charm-${offer.id}`, offer.at.x, offer.at.y, { k: 0.8 * big("amulet"), a: 0.5, r: Math.sin(t * 2) * 0.08 });
-    c.restore();
-    const logs = Math.min(4, Math.ceil(game.levels.lena / 3));
-    for (let i = 0; i < logs; i++) put(c, "logs", POT.x + [-54, 58, -20, 30][i]!, 440 - Math.floor(i / 2) * 10, { k: 0.8, sx: i & 1 ? -1 : 1 });
-    put(c, "logs", POT.x, 442, { k: 1.1 });
-    const heat = 0.12 + game.heat;
-    [-96, -58, -20, 18, 56, 94].forEach((x, i) => {
-      const k = 0.46 + heat * 0.6 + Math.sin(t * 9 + i * 2.1) * 0.06;
-      put(c, i % 2 ? "flame2" : "flame", POT.x + x, 440, { k: k * 1.1, sx: 1.1 + Math.sin(t * 11 + i) * 0.08, r: Math.sin(t * 6 + i) * 0.1 });
-    });
   }
 
   // --- Lo que piden ---
@@ -334,10 +329,9 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
       const [k, a] = [b.k * (1 + b.t * b.grow), Math.min(1, (b.life - b.t) * 4)];
       if ("piece" in b.look) put(c, b.look.piece, b.x, b.y, { r: b.r, k, a });
       else if ("text" in b.look) {
-        c.save();
-        c.globalAlpha = a;
+        c.globalAlpha = Math.max(0, a);
         write(c, b.look.text, b.x, b.y, 26, "#ffe27a", true);
-        c.restore();
+        c.globalAlpha = 1;
       } else {
         const r = "flake" in b.look ? 4 * k : 6 * k;
         c.fillStyle = "flake" in b.look ? "#fff" : b.look.drop;
@@ -376,10 +370,7 @@ export function createPainter(game: Game, world: World, voice: Voice, shop: Shop
     // Los de la cola ya tienen su nube encima: hablan por encima de ella.
     const cloud = asking < 0 ? 0 : asking ? 62 : 112;
     const foot = Math.max(plate.h - 4, who.y + clamp(who.lifted, -300, 0) - k.tall * (k.size ?? 1) - 6 - raised - cloud);
-    c.save();
-    c.translate(clamp(who.x + (k.faceX ?? 0), plate.w / 2 + 4, SCENE.w - plate.w / 2 - 4), foot);
-    c.scale(calm() ? 1 : grown, calm() ? 1 : grown);
-    c.drawImage(plate.canvas, -plate.w / 2, -plate.h, plate.w, plate.h);
-    c.restore();
+    const [w, h] = [plate.w * (calm() ? 1 : grown), plate.h * (calm() ? 1 : grown)];
+    c.drawImage(plate.canvas, clamp(who.x + (k.faceX ?? 0), plate.w / 2 + 4, SCENE.w - plate.w / 2 - 4) - w / 2, foot - h, w, h);
   };
 }

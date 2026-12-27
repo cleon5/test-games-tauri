@@ -13,7 +13,7 @@
     import { BROTH_IDS } from "/src/broths.ts";
     const ask = new URLSearchParams(location.search);
     const t = Number(ask.get("t") ?? 2.3);
-    await loadSprites();
+    loadSprites();
     await document.fonts.load("800 20px Rotulo");
     if (ask.has("fotos")) {
       const box = Object.assign(document.createElement("div"), { style: "display:grid;grid-template-columns:repeat(6,212px);gap:12px" });

@@ -3,7 +3,7 @@ import type { Point } from "./layout.ts";
 import { COL, dim, INK } from "./palette.ts";
 import type { Recipe } from "./recipes.ts";
 import type { Bottle } from "./sim.ts";
-import { put, shade } from "./sprites.ts";
+import { place, put, shade } from "./sprites.ts";
 
 type Eye = readonly [x: number, y: number, r: number];
 interface Cast {
@@ -160,9 +160,8 @@ interface Pose {
 const OPEN = new Path2D("M-34 -21C-20 -15 22 -15 36 -23C34 5 16 21 0 21C-18 21 -32 5 -34 -21Z");
 const TEETH = new Path2D("M-30 -19C-18 -14 18 -14 32 -20L28 -9C14 -5 -14 -5 -27 -8Z");
 const TONGUE = new Path2D("M-18 11C-10 1 10 1 16 11C8 21 -10 21 -18 11Z");
-function mouth(c: CanvasRenderingContext2D, [x, y, w, how]: NonNullable<Cast["mouth"]>, mood: Mood): void {
-  c.save();
-  c.translate(x, y);
+/** Con el centro en el origen: la coloca quien la llama, igual que los ojos. */
+function mouth(c: CanvasRenderingContext2D, [, , w, how]: NonNullable<Cast["mouth"]>, mood: Mood): void {
   c.strokeStyle = INK;
   c.lineCap = c.lineJoin = "round";
   if (mood === "oh") {
@@ -174,15 +173,16 @@ function mouth(c: CanvasRenderingContext2D, [x, y, w, how]: NonNullable<Cast["mo
     c.stroke();
   } else if (mood === "laugh" || (mood === "smile" && how === "grin")) {
     const k = Math.max(0.5, w / 35);
-    c.scale(k, k);
-    c.fillStyle = "#6b1238";
-    c.fill(OPEN);
-    c.fillStyle = "#ff6f8a";
-    c.fill(TONGUE);
-    c.fillStyle = "#fff";
-    c.fill(TEETH);
-    c.lineWidth = 5.5 / k;
-    c.stroke(OPEN);
+    place(c, 0, 0, 0, k, k, () => {
+      c.fillStyle = "#6b1238";
+      c.fill(OPEN);
+      c.fillStyle = "#ff6f8a";
+      c.fill(TONGUE);
+      c.fillStyle = "#fff";
+      c.fill(TEETH);
+      c.lineWidth = 5.5 / k;
+      c.stroke(OPEN);
+    });
   } else {
     c.lineWidth = 5.5;
     if (how === "tongue" && mood === "smile") {
@@ -211,14 +211,11 @@ function mouth(c: CanvasRenderingContext2D, [x, y, w, how]: NonNullable<Cast["mo
     else c.bezierCurveTo(-w * 0.5, w * 0.36, w * 0.5, w * 0.36, w, -w * 0.14);
     c.stroke();
   }
-  c.restore();
 }
-function eye(c: CanvasRenderingContext2D, [x, y, r]: Eye, look: Point, k: Pick<Cast, "skin" | "lid" | "iris">, shut: boolean, wide: boolean): void {
+function eye(c: CanvasRenderingContext2D, [, , r]: Eye, look: Point, k: Pick<Cast, "skin" | "lid" | "iris">, shut: boolean, wide: boolean): void {
   const skin = dim(k.skin);
-  c.save();
-  c.translate(x, y);
   c.strokeStyle = INK;
-  c.lineCap = "round";
+  c.lineCap = c.lineJoin = "round";
   c.lineWidth = Math.min(5, r * 0.32);
   c.fillStyle = shut ? skin : (k.iris ?? "#fff3cf");
   c.beginPath();
@@ -229,7 +226,7 @@ function eye(c: CanvasRenderingContext2D, [x, y, r]: Eye, look: Point, k: Pick<C
     c.beginPath();
     c.arc(0, -r * 0.35, r * 0.75, 0.35, 2.8);
     c.stroke();
-    return c.restore();
+    return;
   }
   const far = Math.hypot(look.x, look.y) || 1;
   const by = (Math.min(1, far / 90) * r * (k.iris ? 0.3 : 0.4)) / far;
@@ -257,10 +254,8 @@ function eye(c: CanvasRenderingContext2D, [x, y, r]: Eye, look: Point, k: Pick<C
   c.beginPath();
   c.arc(0, 0, r, 0, 7);
   c.stroke();
-  c.restore();
 }
 function face(c: CanvasRenderingContext2D, a: Actor, { x, y }: Point, k: Pick<Cast, "eyes" | "skin" | "lid" | "iris" | "nose" | "mouth" | "stalks">, p: Pose, air: Air): void {
-  c.save();
   c.translate(x, y);
   if (k.stalks) for (const [width, color] of [[17, INK], [7, dim(k.skin)]] as const) {
     c.strokeStyle = color;
@@ -273,10 +268,11 @@ function face(c: CanvasRenderingContext2D, a: Actor, { x, y }: Point, k: Pick<Ca
     }
     c.stroke();
   }
-  for (const e of k.eyes) eye(c, e, air.look ? { x: air.look.x - a.x - x - e[0], y: air.look.y - a.y - y - e[1] } : { x: 24, y: 14 }, k, p.shut || a.blink < 0, p.mood === "oh");
-  if (k.mouth) mouth(c, k.mouth, p.mood);
+  for (const e of k.eyes) place(c, e[0], e[1], 0, 1, 1, () => eye(c, e, air.look ? { x: air.look.x - a.x - x - e[0], y: air.look.y - a.y - y - e[1] } : { x: 24, y: 14 }, k, p.shut || a.blink < 0, p.mood === "oh"));
+  const lips = k.mouth;
+  if (lips) place(c, lips[0], lips[1], 0, 1, 1, () => mouth(c, lips, p.mood));
   if (k.nose) put(c, k.nose[0], k.nose[1], k.nose[2]);
-  c.restore();
+  c.translate(-x, -y);
 }
 function whiskers(c: CanvasRenderingContext2D, { x, y }: Point, k: number): void {
   c.strokeStyle = "#fff3cf";
@@ -327,15 +323,11 @@ function figure(c: CanvasRenderingContext2D, a: Actor, p: Pose, air: Air): void 
   const loose = Math.hypot(p.hat.x, p.hat.y) > 26;
   if (k.top && k.under && loose) put(c, k.under, fx + tx, top + 2, { k: k.under === "bat" ? 0.7 : k.under === "flame2" ? 0.6 : 1 });
   if (!p.pumpkin) face(c, a, { x: fx, y: neck }, p.absent ? { ...k, nose: undefined } : k, p, air);
-  if (k.arm && !p.absent) {
-    const turn = Math.sin(t * 1.7 + a.x) * 0.05 + Math.max(-0.5, Math.min(0.5, a.sq * 1.6));
-    c.save();
-    c.translate(k.arm[1], k.arm[2]);
-    c.rotate(turn);
-    if (k.holds) put(c, `bottle${air.brew ?? 0}`, k.holds[0], k.holds[1] + 26, { r: -0.24 });
-    put(c, k.arm[0], 0, 0);
-    c.restore();
-  }
+  const { arm, holds } = k;
+  if (arm && !p.absent) place(c, arm[1], arm[2], Math.sin(t * 1.7 + a.x) * 0.05 + Math.max(-0.5, Math.min(0.5, a.sq * 1.6)), 1, 1, () => {
+    if (holds) put(c, `bottle${air.brew ?? 0}`, holds[0], holds[1] + 26, { r: -0.24 });
+    put(c, arm[0], 0, 0);
+  });
   if (k.top) {
     put(c, k.top, fx + tx + p.hat.x, top + p.hat.y, { r: p.hat.x * 0.004 });
     if (air.boss === a.kind) put(c, "crown", fx + tx + p.hat.x, top + p.hat.y + 14, { k: 1.15 });
@@ -349,8 +341,8 @@ function cat(c: CanvasRenderingContext2D, a: CatActor, p: Pose, air: Air, t: num
   };
   const part = (name: string, x: number, y: number, how = {}) => p.absent || put(c, name, x, y, how);
   if (a.state === "held" || a.state === "fly") {
-    c.save();
-    c.rotate(a.swing + (a.state === "fly" ? Math.sin(t * 14) * 0.3 : 0));
+    const turn = a.swing + (a.state === "fly" ? Math.sin(t * 14) * 0.3 : 0);
+    c.rotate(turn);
     part("cat-tail", 0, -2, { r: 2.9 + Math.sin(t * 5) * 0.3 });
     part("cat-body", 0, -24, { r: 1.57, k: 0.92 });
     for (const [x, q] of [[-15, 0.5], [15, -0.5]] as const) {
@@ -359,7 +351,7 @@ function cat(c: CanvasRenderingContext2D, a: CatActor, p: Pose, air: Air, t: num
     }
     part("cat-head", at.x, at.y);
     eyes(p.shut, "oh");
-    c.restore();
+    c.rotate(-turn);
     return;
   }
   if (asleep(a)) {
@@ -413,104 +405,94 @@ export function drawActor(c: CanvasRenderingContext2D, a: Actor, air: Air): void
     put(c, "mound", a.x, a.y + 6, { k: Math.min(1, a.formed * 2.4), sx: 1 + Math.sin(t * 14) * 0.06 });
     return;
   }
-  c.save();
-  c.translate(x, y);
-  c.rotate(r);
-  c.scale(sx, sy);
-  if (id === "reves") {
-    c.translate(0, -k.tall * 0.42);
-    c.rotate(Math.PI * p);
-    c.translate(0, k.tall * 0.42);
-  }
-  const how: Pose = {
-    mood: id === "humo" || id === "fuego" || id === "volador" ? "oh" : id === "risa" ? "laugh" : id === "plano" || id === "oro" ? "flat" : a.mood,
-    shut: id === "siesta", stretch: id === "estira" ? (k.head || a.kind === "cat" ? 76 : 52) * p : 0, pumpkin: id === "calabaza", absent: id === "ausente",
-    hat: id === "volador" ? { x: a.hat.x + Math.cos(t * 2.4) * 92 * p, y: a.hat.y - (64 + Math.sin(t * 4.8) * 22) * p } : a.hat,
-  };
-  const head = headOf(a, how.stretch);
-  if (id === "luz" || id === "oro") put(c, "rays", head.x, head.y, { r: calm ? 0 : t * 0.7, k: (a.kind === "cat" ? 0.74 : Math.min(1.5, k.wide / 46)) * p, a: id === "oro" ? 0.55 : 1 });
-  if (id === "plumas") put(c, "fan", 0, a.kind === "cat" ? -14 : -34, { k: (a.kind === "cat" ? 0.55 : 0.95) * p, r: Math.sin(t * 1.4) * 0.05 });
-  if (id === "sombra") {
-    const to = aside();
-    figure(to, a, how, air);
-    c.save();
-    c.translate((68 + Math.sin(t * 2.6) * 14) * p, 0);
-    c.rotate(Math.sin(t * 5.2) * 0.12);
-    c.scale(-1, 1);
-    c.globalAlpha *= 0.6;
-    c.filter = "brightness(0)";
-    stamp(c);
-    c.restore();
-  }
-  const tint = id && TINTS[id];
-  if (tint || id === "rombos") {
-    const to = aside();
-    figure(to, a, how, air);
-    if (id === "rombos") {
-      to.globalCompositeOperation = "source-atop";
-      to.globalAlpha = 0.62 * Math.min(1, p);
-      for (let row = -14; row < 2; row++) for (let col = -5; col < 6; col++) {
-        const [dx, dy] = [col * 34 + (row & 1) * 17, row * 24];
-        to.fillStyle = [COL.red, COL.yellow, COL.blue, COL.green][(row * 3 + col * 2 + 80) % 4]!;
-        to.beginPath();
-        to.moveTo(dx, dy - 24);
-        to.lineTo(dx + 17, dy);
-        to.lineTo(dx, dy + 24);
-        to.lineTo(dx - 17, dy);
-        to.fill();
+  const body = () => {
+    const how: Pose = {
+      mood: id === "humo" || id === "fuego" || id === "volador" ? "oh" : id === "risa" ? "laugh" : id === "plano" || id === "oro" ? "flat" : a.mood,
+      shut: id === "siesta", stretch: id === "estira" ? (k.head || a.kind === "cat" ? 76 : 52) * p : 0, pumpkin: id === "calabaza", absent: id === "ausente",
+      hat: id === "volador" ? { x: a.hat.x + Math.cos(t * 2.4) * 92 * p, y: a.hat.y - (64 + Math.sin(t * 4.8) * 22) * p } : a.hat,
+    };
+    const head = headOf(a, how.stretch);
+    if (id === "luz" || id === "oro") put(c, "rays", head.x, head.y, { r: calm ? 0 : t * 0.7, k: (a.kind === "cat" ? 0.74 : Math.min(1.5, k.wide / 46)) * p, a: id === "oro" ? 0.55 : 1 });
+    if (id === "plumas") put(c, "fan", 0, a.kind === "cat" ? -14 : -34, { k: (a.kind === "cat" ? 0.55 : 0.95) * p, r: Math.sin(t * 1.4) * 0.05 });
+    if (id === "sombra") {
+      const to = aside();
+      figure(to, a, how, air);
+      c.save();
+      c.translate((68 + Math.sin(t * 2.6) * 14) * p, 0);
+      c.rotate(Math.sin(t * 5.2) * 0.12);
+      c.scale(-1, 1);
+      c.globalAlpha *= 0.6;
+      c.filter = "brightness(0)";
+      stamp(c);
+      c.restore();
+    }
+    const tint = id && TINTS[id];
+    if (tint || id === "rombos") {
+      const to = aside();
+      figure(to, a, how, air);
+      if (id === "rombos") {
+        to.globalCompositeOperation = "source-atop";
+        to.globalAlpha = 0.62 * Math.min(1, p);
+        for (let row = -16; row < 2; row++) for (let col = -5; col < 6; col++) {
+          const [dx, dy] = [col * 34 + (row & 1) * 17, row * 24];
+          to.fillStyle = [COL.red, COL.yellow, COL.blue, COL.green][(row * 3 + col * 2 + 80) % 4]!;
+          to.beginPath();
+          to.moveTo(dx, dy - 24);
+          to.lineTo(dx + 17, dy);
+          to.lineTo(dx, dy + 24);
+          to.lineTo(dx - 17, dy);
+          to.fill();
+        }
+        to.globalAlpha = 1;
+        to.globalCompositeOperation = "source-over";
+        stamp(c);
+        // Los contornos, por encima de los rombos.
+        figure(aside(), a, how, air);
+        c.save();
+        c.globalCompositeOperation = "multiply";
+        // Solo la tinta queda negra: el gato es casi igual de oscuro.
+        c.filter = "grayscale(1) brightness(3.3) contrast(10)";
+        stamp(c);
+        c.restore();
+      } else {
+        if (p < 1) stamp(c);
+        c.save();
+        c.globalAlpha *= Math.min(1, p);
+        c.filter = tint!;
+        stamp(c);
+        c.restore();
       }
-      to.globalAlpha = 1;
-      to.globalCompositeOperation = "source-over";
-      stamp(c);
-      // Los contornos, por encima de los rombos.
-      figure(aside(), a, how, air);
-      c.save();
-      c.globalCompositeOperation = "multiply";
-      c.filter = "grayscale(1) brightness(1.7) contrast(3)";
-      stamp(c);
-      c.restore();
-    } else {
-      if (p < 1) stamp(c);
-      c.save();
-      c.globalAlpha *= Math.min(1, p);
-      c.filter = tint!;
-      stamp(c);
-      c.restore();
-    }
-  } else if (id === "sapo") {
-    const q = a.kind === "cat" ? 0.66 : 1;
-    put(c, "frog", 0, 0, { k: q * p });
-    face(c, a, { x: 0, y: -80 * q }, { eyes: [[-26 * q, 0, 15 * q], [26 * q, 0, 15 * q]], skin: COL.green }, { ...how, shut: false }, air);
-    if (k.top) put(c, k.top, a.hat.x, -98 + a.hat.y, { k: 0.66 });
-  } else if (id === "gemela") {
-    for (const s of [-1, 1]) {
-      c.save();
-      c.translate(s * k.wide * 0.62 * p, 0);
-      c.scale(0.84, 0.84);
-      figure(c, a, how, { ...air, look: { x: a.x - s * 200, y: a.y - 100 } });
-      c.restore();
-    }
-  } else figure(c, a, how, air);
+    } else if (id === "sapo") {
+      const q = a.kind === "cat" ? 0.66 : 1;
+      put(c, "frog", 0, 0, { k: q * p });
+      face(c, a, { x: 0, y: -80 * q }, { eyes: [[-26 * q, 0, 15 * q], [26 * q, 0, 15 * q]], skin: COL.green }, { ...how, shut: false }, air);
+      if (k.top) put(c, k.top, a.hat.x, -98 + a.hat.y, { k: 0.66 });
+    } else if (id === "gemela") {
+      for (const s of [-1, 1]) place(c, s * k.wide * 0.62 * p, 0, 0, 0.84, 0.84, () => figure(c, a, how, { ...air, look: { x: a.x - s * 200, y: a.y - 100 } }));
+    } else figure(c, a, how, air);
 
-  const { k: q } = head;
-  if (id === "barba") {
-    put(c, "beard", head.x, head.y + (a.kind === "cat" ? 12 : (k.mouth?.[1] ?? 26) - 4), { k: 0.9 * q, sy: Math.min(1, age / 1.4) });
-  }
-  if (id === "nieve") put(c, "snowcap", head.x + (k.topX ?? 0) + a.hat.x, head.top - 12 * q + a.hat.y, { k: p * q });
-  if (id === "brote") for (const [dx, s, turn] of [[-26, 0.8, -0.3], [0, 1.1, 0], [28, 0.75, 0.35]] as const) put(c, "flower", head.x + (k.topX ?? 0) + dx * q, head.top - (k.top ? 14 : -4) * q, { k: s * q * p, r: turn + Math.sin(t * 2 + dx) * 0.08 });
-  if (id === "pez") put(c, "fish", head.x + (k.topX ?? 0), head.top - (k.top ? 40 : -4) * q, { k: q * p, r: calm ? 0 : Math.sin(t * 9) * 0.22 });
-  if (id === "siesta") put(c, "bubble", head.x + 12 * q, head.y + 16 * q, { k: (0.42 + 0.26 * Math.sin(t * 2.4)) * q });
-  if (id === "luna") put(c, "moon5", head.x + (a.kind === "cat" ? 46 : 74), head.y - 40 - (1 - Math.min(1, p)) * 160 + Math.sin(t * 1.6) * 5, { k: 0.8 });
-  if (id === "cohete" && age > 0.5 && age < 1.8) for (const s of [-1, 1]) put(c, "flame2", s * 14, 4, { sy: -1.2 - Math.sin(t * 30) * 0.2, k: 0.8 });
-  if (fx?.whiskers && id !== "sapo" && id !== "calabaza") whiskers(c, head, q);
-  if (a.dent) {
-    c.fillStyle = `rgba(12,16,56,${0.32 * (1 - a.dent.t / 1.6)})`;
-    c.beginPath();
-    c.ellipse(a.dent.x, a.dent.y, 11, 13, 0.3, 0, 7);
-    c.fill();
-  }
-  if (a.drink > 0 && a.bottle) put(c, bottlePiece(a.bottle), head.x - 26 * q, head.y + 16 * q, { r: 1.9, k: 0.72 });
-  c.restore();
+    const { k: q } = head;
+    if (id === "barba") {
+      put(c, "beard", head.x, head.y + (a.kind === "cat" ? 12 : (k.mouth?.[1] ?? 26) - 4), { k: 0.9 * q, sy: Math.min(1, age / 1.4) });
+    }
+    if (id === "nieve") put(c, "snowcap", head.x + (k.topX ?? 0) + a.hat.x, head.top - 12 * q + a.hat.y, { k: p * q });
+    if (id === "brote") for (const [dx, s, turn] of [[-26, 0.8, -0.3], [0, 1.1, 0], [28, 0.75, 0.35]] as const) put(c, "flower", head.x + (k.topX ?? 0) + dx * q, head.top - (k.top ? 14 : -4) * q, { k: s * q * p, r: turn + Math.sin(t * 2 + dx) * 0.08 });
+    if (id === "pez") put(c, "fish", head.x + (k.topX ?? 0), head.top - (k.top ? 40 : -4) * q, { k: q * p, r: calm ? 0 : Math.sin(t * 9) * 0.22 });
+    if (id === "siesta") put(c, "bubble", head.x + 12 * q, head.y + 16 * q, { k: (0.42 + 0.26 * Math.sin(t * 2.4)) * q });
+    if (id === "luna") put(c, "moon5", head.x + (a.kind === "cat" ? 46 : 74), head.y - 40 - (1 - Math.min(1, p)) * 160 + Math.sin(t * 1.6) * 5, { k: 0.8 });
+    if (id === "cohete" && age > 0.5 && age < 1.8) for (const s of [-1, 1]) put(c, "flame2", s * 14, 4, { sy: -1.2 - Math.sin(t * 30) * 0.2, k: 0.8 });
+    if (fx?.whiskers && id !== "sapo" && id !== "calabaza") whiskers(c, head, q);
+    if (a.dent) {
+      c.fillStyle = `rgba(12,16,56,${0.32 * (1 - a.dent.t / 1.6)})`;
+      c.beginPath();
+      c.ellipse(a.dent.x, a.dent.y, 11, 13, 0.3, 0, 7);
+      c.fill();
+    }
+    if (a.drink > 0 && a.bottle) put(c, bottlePiece(a.bottle), head.x - 26 * q, head.y + 16 * q, { r: 1.9, k: 0.72 });
+  };
+  // Del revés, gira por la mitad.
+  const middle = k.tall * 0.42;
+  place(c, x, y, r, sx, sy, id === "reves" ? () => place(c, 0, -middle, Math.PI * p, 1, 1, () => place(c, 0, middle, 0, 1, 1, body)) : body);
 }
 /** La botella que toca: la de su receta, la del mejunje o la vacía. */
 export const bottlePiece = (bottle: Bottle | null): string => (!bottle ? "bottle0" : bottle.recipe ? `potion-${bottle.recipe.id}` : "bottle8");

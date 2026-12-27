@@ -1,8 +1,8 @@
-import { COL, dim, HUES, INK, mix } from "../src/palette.ts";
-import { RECIPES } from "../src/recipes.ts";
+import { COL, dim, HUES, INK, mix } from "./palette.ts";
+import { RECIPES } from "./recipes.ts";
 
-// Las piezas de la caricatura, de noche. Lo que lleva LUZ va a una imagen aparte, que la app tiñe del color del caldero.
-// Al cambiar algo aquí, `pnpm --filter caldero hornear`: la app solo usa las imágenes que salen.
+// Las piezas de la caricatura, de noche, escritas en SVG. Lo que lleva LUZ sale del color que alumbra el caldero.
+// `svg.ts` solo entiende lo que se usa aquí: rutas, círculos, elipses, rectángulos, grupos y recortes. Una prueba avisa si usas otra cosa.
 interface Look {
   /** De qué lado le llega la luz: 1, por la derecha; 0, por arriba. */
   side?: -1 | 0 | 1;
@@ -67,7 +67,7 @@ def("twinkle", [-14, -14, 14, 14], `<path d="M0 -13L3.500 -3.500L13 0L3.500 3.50
 const HOLE = "M-182 0a182 53 0 1 1 364 0a182 53 0 1 1 -364 0Z";
 def("pot", [-262, -72, 262, 196], [-1, 1].map((s) => fig(`M${s * 142} 140L${s * 162} 182C${s * 164} 192 ${s * 138} 194 ${s * 132} 184L${s * 104} 144Z`, "#4a5488", { side: s === 1 ? -1 : 1, x: 5 })).join("")
   + [-1, 1].map((s) => tube(`M${s * 196} 44C${s * 250} 34 ${s * 262} 104 ${s * 204} 104`, "#4a5488", 14)).join("")
-  + `<mask id="hole" maskUnits="userSpaceOnUse" x="-270" y="-80" width="540" height="290"><rect x="-270" y="-80" width="540" height="290" fill="#fff"/><path d="${HOLE}" fill="#000"/></mask><g mask="url(#hole)">${fig("M-190 10C-246 86 -174 158 -70 164H70C174 158 246 86 190 10Z", COL.iron, { side: 0, y: -9 })}${line("M-176 74C-176 104 -160 128 -136 144", 13, mix(dim(COL.iron), "#ffffff", 0.22))}${line("M-172 54V55", 13, mix(dim(COL.iron), "#ffffff", 0.22))}</g>`
+  + `<clipPath id="hole"><path d="M-270 -80H270V210H-270Z${HOLE}" clip-rule="evenodd"/></clipPath><g clip-path="url(#hole)">${fig("M-190 10C-246 86 -174 158 -70 164H70C174 158 246 86 190 10Z", COL.iron, { side: 0, y: -9 })}${line("M-176 74C-176 104 -160 128 -136 144", 13, mix(dim(COL.iron), "#ffffff", 0.22))}${line("M-172 54V55", 13, mix(dim(COL.iron), "#ffffff", 0.22))}</g>`
   + fig(`${oval(0, 0, 208, 66)}${HOLE}`, COL.iron2, { side: 0, y: -7 }) + line("M-172 14C-150 40 -84 58 0 58C84 58 150 40 172 14", 5, "LUZ"));
 def("logs", [-122, -34, 122, 12], tube("M-104 -2L98 -20", COL.bark, 17, false, 10) + tube("M-98 -20L104 -2", COL.wood, 17, false, 10) + dot(104, -2, 6, dim("#f0b878")) + dot(-104, -2, 6, dim("#f0b878")));
 const FLAME = "M-1 2C-28 0 -30 -30 -15 -46C-13 -36 -7 -36 -7 -46C-9 -62 0 -74 8 -82C6 -64 28 -46 26 -24C24 -8 14 2 -1 2Z";

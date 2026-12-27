@@ -1,4 +1,4 @@
-/** Caricatura plana: contorno grueso, colores enteros y una sola luz, la del caldero. La usan la app y `scripts/piezas.ts`. */
+/** Caricatura plana: contorno grueso, colores enteros y una sola luz, la del caldero. */
 export const INK = "#152042";
 export const COL = {
   paper: "#fff6e2", red: "#ff4a3a", yellow: "#ffd62e", blue: "#3f86ff", orange: "#ff8a1f", green: "#3fbf5a", purple: "#8a4fe0", gold: "#ffd23e", pink: "#ff8fb4", wine: "#e8395a",
