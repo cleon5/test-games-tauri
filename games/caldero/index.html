@@ -41,16 +41,18 @@
 
       <dialog id="pliego" class="sheet" aria-labelledby="pliego-title">
         <button id="pliego-close" class="cross" type="button" aria-label="Cerrar">×</button>
-        <h1 id="pliego-title" tabindex="-1" autofocus>Lo que les pasó por probarlo</h1>
-        <p id="seen"></p>
-        <p id="nights" hidden></p>
-        <div id="pages"></div>
-        <section id="keep" aria-labelledby="keep-title">
-          <label id="noisy"><input id="noise" type="checkbox" /> Sonido al tocar las cosas</label>
-          <h2 id="keep-title">Llevarte la partida <small>Copia este texto para seguir en otro equipo, o pega aquí el que tengas guardado.</small></h2>
-          <textarea id="save-text" rows="3" spellcheck="false" aria-label="Partida como texto"></textarea>
-          <p class="actions"><button id="export" class="slip" type="button">Copiar mi partida</button><button id="import" class="slip" type="button">Usar este texto</button><span id="save-message" role="status"></span></p>
-        </section>
+        <div id="pliego-scroll">
+          <h1 id="pliego-title" tabindex="-1" autofocus>Lo que les pasó por probarlo</h1>
+          <p id="seen"></p>
+          <p id="nights" hidden></p>
+          <div id="pages"></div>
+          <section id="keep" aria-labelledby="keep-title">
+            <label id="noisy"><input id="noise" type="checkbox" /> Sonido al tocar las cosas</label>
+            <h2 id="keep-title">Llevarte la partida <small>Copia este texto para seguir en otro equipo, o pega aquí el que tengas guardado.</small></h2>
+            <textarea id="save-text" rows="3" spellcheck="false" aria-label="Partida como texto"></textarea>
+            <p class="actions"><button id="export" class="slip" type="button">Copiar mi partida</button><button id="import" class="slip" type="button">Usar este texto</button><span id="save-message" role="status"></span></p>
+          </section>
+        </div>
       </dialog>
     </main>
     <script type="module" src="/src/main.ts"></script>

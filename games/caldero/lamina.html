@@ -8,7 +8,7 @@
     import { loadSprites } from "/src/sprites.ts";
     import { DRINKER_IDS, REACTION_IDS } from "/src/drinkers.ts";
     import { actor, drawActor } from "/src/people.ts";
-    import { bossCard, brothCard, vignette, blank } from "/src/portrait.ts";
+    import { bossCard, brothCard, vignette, blank, develop } from "/src/portrait.ts";
     import { RECIPES, WITCH_IDS } from "/src/recipes.ts";
     import { BROTH_IDS } from "/src/broths.ts";
     const ask = new URLSearchParams(location.search);
@@ -17,7 +17,7 @@
     await document.fonts.load("800 20px Rotulo");
     if (ask.has("fotos")) {
       const box = Object.assign(document.createElement("div"), { style: "display:grid;grid-template-columns:repeat(6,212px);gap:12px" });
-      box.append(...RECIPES.map(vignette), ...RECIPES.slice(0, 6).map((r, i) => blank(r, i < 3)), ...WITCH_IDS.map(bossCard), ...BROTH_IDS.map(brothCard));
+      box.append(...develop([...RECIPES.map(vignette), ...RECIPES.slice(0, 6).map((r, i) => blank(r, i < 3)), ...WITCH_IDS.map(bossCard), ...BROTH_IDS.map(brothCard)]));
       document.body.append(box);
     } else {
       const list = REACTION_IDS.slice(Number(ask.get("desde") ?? 0), Number(ask.get("hasta") ?? 5));

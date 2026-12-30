@@ -39,6 +39,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 #choice-list button:hover { background: #5661dc; }
 #choice-list button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
 #choice-list b { display: block; color: var(--gold); font-size: 20px; line-height: 25px; margin-top: 6px; }
+/* El marco no recorta y la hoja se mueve dentro, sin llegar a las esquinas: recortarla en redondo le costaba 12 MB a la gráfica. */
+#pliego { overflow: visible; padding: 0; }
+#pliego-scroll { position: absolute; inset: 9px; overflow: auto; padding: 5px 19px 13px; background: var(--night); scrollbar-width: thin; }
+#pliego .cross { position: absolute; float: none; top: 14px; right: 28px; }
 #pliego h2 { font: 800 19px/24px Rotulo, sans-serif; margin: 16px 0 8px; color: var(--gold); }
 #pliego h2 small { font: 600 15px/24px Rotulo, sans-serif; color: var(--pale); }
 .cross { position: sticky; float: right; top: 0; width: 40px; height: 40px; border: 5px solid var(--ink); border-radius: 50%; color: #fff; font: 900 27px/34px Rotulo, sans-serif; z-index: 2; background: #e8395a; box-shadow: 0 4px 0 var(--ink); }

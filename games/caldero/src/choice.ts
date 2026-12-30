@@ -1,7 +1,7 @@
 import { $, formatNumber, setText } from "@testgames/core";
 import { BOSS_SAYS, COVEN_PAYS } from "./balance.ts";
 import { BROTH_IDS, BROTHS, type BrothId } from "./broths.ts";
-import { bossCard, brothCard } from "./portrait.ts";
+import { bossCard, brothCard, develop, type Shot } from "./portrait.ts";
 import { WITCH_IDS, type WitchId } from "./recipes.ts";
 import type { Game } from "./sim.ts";
 
@@ -13,13 +13,14 @@ export function createChoice(options: { game: Game; boss: (id: WitchId) => void;
   const dialog = $<HTMLDialogElement>("choice");
   $("choice-close").addEventListener("click", () => dialog.close());
 
-  function fill<Id extends string>(title: string, text: string, items: readonly { id: Id; name: string; says: string; art: HTMLCanvasElement }[], pick: (id: Id) => void): void {
+  function fill<Id extends string>(title: string, text: string, items: readonly { id: Id; name: string; says: string; art: Shot }[], pick: (id: Id) => void): void {
     setText($("choice-title"), title);
     setText($("choice-text"), text);
-    $("choice-list").replaceChildren(...items.map(({ id, name, says, art }) => {
+    const photos = develop(items.map(({ art }) => art));
+    $("choice-list").replaceChildren(...items.map(({ id, name, says }, i) => {
       const button = document.createElement("button");
       button.type = "button";
-      button.append(art, Object.assign(document.createElement("b"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: says.replaceAll(" %", "\u00a0%") }));
+      button.append(photos[i]!, Object.assign(document.createElement("b"), { textContent: name }), Object.assign(document.createElement("span"), { textContent: says.replaceAll(" %", "\u00a0%") }));
       button.addEventListener("click", () => {
         dialog.close();
         pick(id);

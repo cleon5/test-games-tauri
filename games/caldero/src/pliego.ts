@@ -2,7 +2,7 @@ import { $, formatNumber, setText } from "@testgames/core";
 import { COVEN_PAYS, MOON_PAYS, MOONS } from "./balance.ts";
 import { BROTHS } from "./broths.ts";
 import { REACTIONS } from "./drinkers.ts";
-import { blank, vignette } from "./portrait.ts";
+import { blank, develop, vignette } from "./portrait.ts";
 import { recipeOf, RECIPES, type Recipe } from "./recipes.ts";
 import type { Game } from "./sim.ts";
 import type { Sound } from "./sound.ts";
@@ -23,7 +23,7 @@ export function createPliego(options: {
   $("pliego-close").addEventListener("click", () => dialog.close());
 
   const text = (tag: string, content: string) => Object.assign(document.createElement(tag), { textContent: content });
-  function page(moon: number): Node[] {
+  function page(moon: number, photos: readonly HTMLImageElement[]): Node[] {
     const { name } = MOONS[moon - 1]!;
     const open = game.moon >= moon;
     const goal = MOONS[moon - 2]?.goal;
@@ -40,8 +40,7 @@ export function createPliego(options: {
       button.disabled = !open;
       const pinned = recipe === game.recipe && game.pinned;
       if (recipe === game.recipe) button.className = "now";
-      // Sin probar no se cuenta lo que hace: solo los colores que pide.
-      button.append(own ? vignette(recipe) : blank(recipe, open));
+      button.append(photos[RECIPES.indexOf(recipe)]!);
       if (own) button.append(text("b", recipe.name), text("span", recipe.verse[0]), text("span", recipe.verse[1]), stars(own));
       else button.append(text("b", "Sin probar"));
       if (open) button.title = pinned ? "La piden todos. Otro clic, y vuelven a turnarse." : "Que la pidan todos.";
@@ -102,12 +101,14 @@ export function createPliego(options: {
       setText($("seen"), `Has visto ${game.witnessed} de las ${REACTIONS} reacciones: cada poción le hace algo a cualquiera, clientes y gato incluidos.`);
       $("nights").hidden = !covens;
       setText($("nights"), `${covens === 1 ? "Un aquelarre" : `${covens} aquelarres`}: todo rinde un ${Math.round((COVEN_PAYS ** covens - 1) * 100)} % más. Esta noche hierve ${BROTHS[broth].name.toLowerCase()}. ${BROTHS[broth].says}`);
-      $("pages").replaceChildren(...MOONS.flatMap((_, i) => page(i + 1)));
+      // Sin probar no se cuenta lo que hace: solo los colores que pide.
+      const photos = develop(RECIPES.map((r) => (game.found.has(r.id) ? vignette(r) : blank(r, game.moon >= r.moon))));
+      $("pages").replaceChildren(...MOONS.flatMap((_, i) => page(i + 1, photos)));
       $<HTMLTextAreaElement>("save-text").value = "";
       setText($("save-message"), "");
       pending = null;
       dialog.showModal();
-      dialog.scrollTop = 0;
+      $("pliego-scroll").scrollTop = 0;
     },
   };
 }
